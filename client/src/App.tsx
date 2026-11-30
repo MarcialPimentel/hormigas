@@ -3,7 +3,7 @@ import { api } from './api';
 import { useGame } from './game';
 import { fmtCoords } from './format';
 import { ResourceBar } from './components/ResourceBar';
-import { Login } from './screens/Login';
+import { Home, rememberPlayer } from './screens/Home';
 import { Overview } from './screens/Overview';
 import { Chambers } from './screens/Chambers';
 import { Brood } from './screens/Brood';
@@ -66,6 +66,10 @@ export function App() {
     if (isAdmin) api.get('/api/admin/feedback').then((r) => setOpenFeedback(r.open)).catch(() => {});
   }, [isAdmin]);
   const onFeedbackCount = useCallback((n: number) => setOpenFeedback(n), []);
+  // Next time this browser is logged out, the homepage opens on logging in rather than signing up.
+  useEffect(() => {
+    if (loggedIn) rememberPlayer();
+  }, [loggedIn]);
   // Background music: the colony's march, once the game has loaded (docs/sound.md).
   useMusic(loggedIn && state ? state : null);
   const nav: Nav = (id, p) => {
@@ -75,7 +79,7 @@ export function App() {
   };
 
   if (loggedIn === null) return <div className="boot">Waking the colony…</div>;
-  if (!loggedIn) return <Login />;
+  if (!loggedIn) return <Home />;
   if (!state || !colony) return <div className="boot">Waking the colony…</div>;
 
   // On computers the Whole Yard is the only screen (plus the admin's feedback inbox); any old link to a classic

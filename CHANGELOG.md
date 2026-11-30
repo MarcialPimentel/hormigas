@@ -11,6 +11,7 @@ _Current as of Build 20 (2026-11-06)._ Newest first. One entry per build, in pla
 - **Aphid Husbandry now helps wild herds too.** Its +5% Nectar per level also goes on the honeydew your tenders bring home from aphid herds, not only on your Aphid Pastures.
 
 ## Between builds (unreleased)
+- **A new homepage.** It opens on ants pouring down their mound, with the sign-up form beside them. Scroll down and you go underground, past your nest, the garden, some of the ants you can raise and a raid, all in clips from the real game, to the queen's chamber. If you've played in that browser before, it opens on Return to your colony. **Pause motion** stops the clips. Links to the game now show a picture and a short description.
 - **Forgot your password?** Ask the game's keeper for a reset code, then on the login screen pick Return to your colony → Forgot your password? and type your name, the code and a new password. Admins make codes at the top of the Feedback screen. A code works once, for 3 days.
 - **Fewer random reports.** Nest events (gifts and little moments) now come about once a day instead of two to four times, windfalls drop about half as often, and wild nests raid you about half as often (and never twice within a day). Coming back after a few days no longer means 70+ reports. Army-ant swarms are unchanged.
 - **The dead lizard looks like a lizard.** The rarest windfall is now a sandy desert lizard on its back, belly up, legs in the air, tail curled, X eyes and tongue out, drawn like the ants, in the Whole Yard and up close, instead of a green pickle.

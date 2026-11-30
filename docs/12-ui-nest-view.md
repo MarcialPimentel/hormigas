@@ -24,12 +24,21 @@
 A persistent **resource bar** (Foliage, Protein, Nectar, Workforce) sits at the top of every screen. Each resource has a small picture rather than a dot: a cut leaf, prey, a drop of honeydew, a worker. A thin bar under each food shows how full its store is (hover for the exact amount and capacity), so the Production table isn't needed on computers.
 
 ## Light and dark
-The menus follow the device's setting: dark is the soil theme, light is "field-guide paper" (lichen paper, ant-ink text; palette in [art/3d-exploration.md](art/3d-exploration.md)). Accents that carry text (honey, leaf, protein) have darker `*-ink` shades in light mode; the bright accents stay as fills. Anything drawn on the soil (both nests, the close-up, the login art) keeps its in-world colours in both themes.
+The menus follow the device's setting: dark is the soil theme, light is "field-guide paper" (lichen paper, ant-ink text; palette in [art/3d-exploration.md](art/3d-exploration.md)). Accents that carry text (honey, leaf, protein) have darker `*-ink` shades in light mode; the bright accents stay as fills. Anything drawn on the soil (both nests, the close-up, the homepage) keeps its in-world colours in both themes.
 
 ## Feedback
 A **Feedback** button sits in the top bar of every screen (icon only on phones). It opens a short form: a kind (bug, idea, confusing, other) and a message. The player's screen, colony, browser and screen size are attached automatically, so they never have to explain where they were. Limited to 10 messages per player per hour.
 
 Feedback is read on the admin-only **Feedback** screen. Admins are players with `is_admin` set in the database (see [DEPLOY.md](DEPLOY.md)).
+
+## The homepage
+What anyone who's logged out sees (`client/src/screens/Home.tsx`). It has to show a new visitor what the game is and get them playing on the same screen.
+- **The surface:** a looping clip of ants pouring down their mound, the pitch, and the sign-up card, all without scrolling on a computer. On phones the clip sits behind the headline, with the card right below.
+- **Scrolling goes down into the soil:** one layer each for the nest, the garden, six real ants and their tricks, and raids, ending at the queen's chamber with a **Found a colony** button. On computers one ant shaft joins them, with ants walking down one wall and up the other.
+- **Every clip is the real game** (`npm run home-clips`, see [trailer.md](trailer.md#the-homepages-clips)). Clips are silent, load and play only on screen, and stay still with reduced motion or data saver. **Pause motion** stops everything that moves.
+- **Returning players** (anyone who has played in this browser before) land on **Return to your colony** instead of signing up. **Log in** at the top right goes there too.
+- It claims only what the game does today: check the copy when a system it mentions changes. It wears the soil colours in both themes.
+- Shared links show a title, a line about the game and a picture (`client/index.html`, `client/public/share.jpg`).
 
 ## Forgot your password
 The game keeps no emails, so there is no reset link. Instead an admin hands out a code:
