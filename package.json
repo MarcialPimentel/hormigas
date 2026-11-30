@@ -16,7 +16,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "sim": "tsx shared/sim/cli.ts",
     "combat": "tsx shared/sim/combat.ts",
-    "trailer": "node tools/trailer/capture.mjs"
+    "trailer": "node tools/trailer/capture.mjs",
+    "home-clips": "node tools/trailer/home.mjs"
   },
   "devDependencies": {
     "concurrently": "^10.0.6",

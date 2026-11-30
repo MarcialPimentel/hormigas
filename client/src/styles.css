@@ -97,16 +97,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* ---------- boot & login ---------- */
 .boot { min-height: 100vh; display: grid; place-items: center; color: var(--muted); }
-.login { min-height: 100vh; display: grid; grid-template-rows: auto 1fr; }
-.login-soil { height: 34vh; min-height: 180px; background: linear-gradient(var(--leaf) 0 6px, #3a2a1e 6px); overflow: hidden; }
-.login-soil svg { width: 100%; height: 100%; display: block; }
-.login-soil .tunnel { fill: none; stroke: #231a14; stroke-width: 9; stroke-linecap: round; }
-.login-soil .chamber { fill: #231a14; }
-.login-soil .chamber.queen { fill: #2b1f17; stroke: var(--honey); stroke-width: 1.5; stroke-dasharray: 3 5; }
-.login-card { width: min(100%, 440px); margin: -2rem auto 3rem; padding: 1.75rem 1.25rem; background: var(--wall); border-radius: var(--r-md); border: 1px solid var(--seam); display: grid; gap: 1rem; }
+.login-card { display: grid; gap: 1rem; padding: 1.1rem; background: var(--wall); border: 1px solid var(--seam); border-radius: var(--r-md); }
+.login-card .btn.primary { padding-block: 0.75rem; }
 .wordmark { font-family: var(--font-display); font-weight: 800; font-size: 2.75rem; letter-spacing: -0.03em; color: var(--honey-ink); }
 .wordmark.small { font-size: 1.35rem; }
-.lede { color: var(--muted); max-width: 36ch; }
 .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--soil); padding: 4px; border-radius: var(--r-sm); }
 .tabs button { border: 0; background: transparent; padding: 0.5rem; border-radius: 4px; cursor: pointer; color: var(--muted); font-weight: 700; font-size: 0.9rem; }
 .tabs button.on { background: var(--raised); color: var(--sand); }
@@ -125,6 +119,102 @@ input, select, textarea {
 input:focus, textarea:focus { border-color: var(--honey-ink); outline: none; }
 .form-error { color: var(--danger); }
 .hint { color: var(--muted); font-size: 0.85rem; }
+
+/* ---------- homepage (Home.tsx) ---------- */
+/* The surface, then down through the soil. In-world, so it wears the soil palette in both themes. */
+.home {
+  --soil: #231a14; --wall: #30241b; --raised: #4c3a2b; --seam: #5e4938; --sand: #f6ecd6; --muted: #cdbb9f;
+  --danger: #ff8d80; --honey-ink: #e8b23a;
+  --tunnel: #150e09; --gutter: 9rem; --edge: clamp(1.1rem, 4vw, 4rem);
+  color-scheme: dark; color: var(--sand); background: var(--soil); overflow-x: clip;
+}
+.home h1, .home h2 { font-weight: 800; letter-spacing: -0.03em; text-wrap: balance; }
+.home p { text-wrap: pretty; }
+.home .btn { min-height: 44px; }
+.home :focus-visible { outline-color: #ffd67a; }
+
+.home-hero { position: relative; display: grid; grid-template-rows: auto 1fr; min-height: 100vh; min-height: 100svh; isolation: isolate; }
+.home-sky { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: #83ab3c; }
+/* mirrored, so the mound and its columns sit clear of the words on the left */
+.home-hero-clip { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 35% 50%; transform: scaleX(-1); }
+.home-sky::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(27, 18, 12, 0.92) 0, rgba(27, 18, 12, 0.88) 16rem, rgba(27, 18, 12, 0.78) 26rem, rgba(27, 18, 12, 0.56) 35rem, rgba(27, 18, 12, 0.28) 44rem, rgba(27, 18, 12, 0.08) 53rem, transparent 60rem); }
+.home-top { display: flex; align-items: center; justify-content: space-between; padding: 1.1rem var(--edge); }
+.home-brand { display: flex; align-items: center; gap: 0.6rem; font: 800 1.5rem/1 var(--font-display); letter-spacing: -0.03em; color: var(--honey); }
+.home-brand img { border-radius: 8px; }
+.home .home-login, .home .home-pause { background: rgba(35, 26, 20, 0.88); border-color: rgba(246, 236, 214, 0.3); }
+.home-start { align-self: center; display: grid; gap: 1.1rem; width: min(100%, 35rem + var(--edge)); padding: 0.5rem 0 4.5rem var(--edge); }
+.home-start h1 { font-size: clamp(2.3rem, 4.4vw, 4rem); line-height: 1; }
+.home-lede { font-size: 1.15rem; max-width: 42ch; }
+.home-start .login-card { max-width: 27rem; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35); }
+.home-free { font-size: 0.95rem; }
+.home-pause { position: absolute; right: var(--edge); bottom: 3.6rem; font-size: 0.875rem; }
+.home-grass { position: absolute; left: 0; bottom: -1px; width: 100%; height: 34px; fill: #3a281b; }
+
+.home-ground { position: relative; --deep-h: 40rem; }
+.home-layer { position: relative; padding: 7rem 0 8rem; }
+.home-layer + .home-layer { margin-top: -34px; clip-path: polygon(0 22px, 9% 6px, 21% 26px, 34% 10px, 46% 30px, 58% 8px, 69% 24px, 82% 4px, 91% 20px, 100% 8px, 100% 100%, 0 100%); }
+.home-layer.topsoil { background: #3a281b; }
+.home-layer.clay { background: #74301b; }
+.home-layer.sand { background: #cf9c50; color: #2b1d13; }
+.home-layer.redclay { background: #5a2617; }
+.home-layer.deep { background: #231a14; height: var(--deep-h); padding: 7rem 0 0; }
+.home-wrap { width: min(100% - 2.2rem, 76rem); margin-inline: auto; }
+.home-layer h2 { font-size: clamp(1.9rem, 3.4vw, 3rem); line-height: 1.05; }
+
+.home-row { position: relative; z-index: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--gutter); align-items: center; }
+.home-layer.flip .home-chamber { order: 2; }
+.home-words { display: grid; gap: 1rem; font-size: 1.125rem; max-width: 30rem; }
+.home-layer.flip .home-words { justify-self: end; }
+.home-chamber { position: relative; }
+.home-chamber video { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: var(--tunnel); border: 10px solid var(--tunnel); border-radius: 46px 64px 40px 72px / 58px 44px 66px 42px; }
+/* the side tunnel from the chamber to the shaft */
+.home-chamber::before { content: ''; position: absolute; z-index: -1; top: calc(50% - 20px); left: calc(100% - 12px); width: calc(var(--gutter) / 2 + 12px); height: 40px; background: var(--tunnel); }
+.home-layer.flip .home-chamber::before { left: auto; right: calc(100% - 12px); }
+
+.home-ants-title { width: calc(50% - var(--gutter) / 2); margin-bottom: 3rem; }
+.home-ants { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2rem var(--gutter); }
+.home-ants li { display: grid; grid-template-columns: auto 1fr; gap: 1.1rem; align-items: center; }
+.home-ants .pic, .home-ants .pic svg { width: 88px; height: 88px; }
+.home-ants h3 { font-size: 1.3rem; }
+.home-ants p { max-width: 34ch; }
+
+.home-shaft { position: absolute; z-index: 1; top: 0; bottom: calc(var(--deep-h) - 8rem); left: calc(50% - 32px); width: 64px; background: var(--tunnel); overflow: clip; pointer-events: none; }
+.shaft-ant { position: absolute; inset: 0; animation: shaft-down 88.2s linear var(--delay) infinite; }
+.shaft-ant.up { animation-name: shaft-up; }
+.shaft-ant > span { position: absolute; top: -34px; left: -2px; width: 34px; height: 34px; display: grid; place-items: center; transform: rotate(90deg); }
+.shaft-ant.up > span { left: auto; right: -2px; transform: rotate(-90deg); }
+.shaft-ant svg { width: 34px; display: block; }
+@keyframes shaft-down { from { transform: translateY(0); } to { transform: translateY(calc(100% + 34px)); } }
+@keyframes shaft-up { from { transform: translateY(calc(100% + 34px)); } to { transform: translateY(0); } }
+.home.still .shaft-ant { animation-play-state: paused; }
+/* Play motion is the visitor's own choice, so it beats the reduced-motion rule that stops every animation */
+.home:not(.still) .shaft-ant { animation: shaft-down 88.2s linear var(--delay) infinite !important; }
+.home:not(.still) .shaft-ant.up { animation-name: shaft-up !important; }
+
+.home-queen { width: min(22rem, 80vw); height: 11.5rem; margin: 0 auto; display: grid; place-items: end center; padding-bottom: 1rem; background: radial-gradient(ellipse at 50% 60%, #a06a34, #5e3a1e 72%); border: 10px solid var(--tunnel); border-radius: 50% 50% 46% 54% / 58% 54% 46% 42%; }
+.home-queen svg { width: 11rem; display: block; }
+.home-end { display: grid; justify-items: center; gap: 1rem; text-align: center; padding-top: 1.75rem; }
+.home-found { font-size: 1.1rem; padding: 0.8rem 1.6rem; }
+
+@media (max-width: 899px) {
+  .home-hero { grid-template-rows: auto auto; background: #3a281b; }
+  .home-sky { height: 25rem; bottom: auto; }
+  .home-hero-clip { object-position: 42% 50%; }
+  .home-sky::after { background: linear-gradient(rgba(27, 18, 12, 0.85) 0, rgba(27, 18, 12, 0.65) 3.5rem, transparent 7rem, transparent 10rem, rgba(58, 40, 27, 0.8) 19rem, #3a281b 24.5rem); }
+  .home-start { width: min(100%, 34rem); margin-inline: auto; padding: 12.5rem 1.1rem 3.5rem; }
+  .home-start .login-card { max-width: none; }
+  .home-pause { top: 5rem; bottom: auto; }
+  .home-grass { display: none; }
+  .home-shaft, .home-chamber::before { display: none; }
+  .home-ground { --deep-h: auto; }
+  .home-layer { padding: 4rem 0 5rem; }
+  .home-layer.deep { padding: 5rem 0; }
+  .home-row, .home-ants { grid-template-columns: 1fr; gap: 1.75rem; }
+  .home-layer.flip .home-chamber { order: 0; }
+  .home-layer.flip .home-words { justify-self: start; }
+  .home-ants-title { width: auto; margin-bottom: 2rem; }
+  .home-ants .pic, .home-ants .pic svg { width: 72px; height: 72px; }
+}
 
 /* ---------- app shell ---------- */
 .app { min-height: 100vh; padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)); }

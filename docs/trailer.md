@@ -34,7 +34,7 @@ Captions sit near the top, clear of the action and of the bottom fifth that phon
 
 Captions carry the pitch with the sound off (most sites autoplay muted), in the game's own fonts and colours. They only claim what the game does today, and lean on the pillars: the colony lives while you're away (1), fair by design (3), the ant fantasy is the mechanics (4).
 
-**Music:** the march from [sound.md](sound.md), rendered offline to follow the edit: the quiet "idle" march under the open and title, the full "march" from the nest on, "tense" for the raid, back to "march" for the pull-back, faded out under the end card. It's seeded, so every render plays the same tune. (Since 4 Nov the game plays Marz's Suno songs instead and `march.ts` is gone, so `music.mjs` must be switched to the songs before the next re-render.)
+**Music:** the march from [sound.md](sound.md), rendered offline to follow the edit: the quiet "idle" march under the open and title, the full "march" from the nest on, "tense" for the raid, back to "march" for the pull-back, faded out under the end card. It's seeded, so every render plays the same tune. (Since 4 Nov the game plays Marz's Suno songs instead and `march.ts` is gone, so `music.mjs` must be switched to the songs before the next re-render.)
 
 ## How it's made
 
@@ -51,6 +51,12 @@ Two tiny game-code hooks make the camera drivable, both **development builds onl
 `npm run trailer -- --vertical` makes the vertical cut instead (frames in `tools/trailer/cache/vertical/`).
 
 `node tools/trailer/capture.mjs <shot>` (add `--vertical` for portrait) captures just one shot (`open`, `march`, `battle`, `pullback`, `nest`, `nestclose`) into `tools/trailer/cache/trailer/<shot>/` without editing, to check a change quickly.
+
+## The homepage's clips
+
+`npm run home-clips` (`tools/trailer/home.mjs`) records the homepage's four looping clips (hero, nest, march, battle) from the same trailer world, with no menus, labels or captions. It writes them and their stills to `client/src/assets/home/` (about 2.6 MB in all), and the picture shared links show to `client/public/share.jpg`. `npm run home-clips -- hero` records just one; `--stills` saves three stills of each shot to check the framing. Each clip's last second dissolves into its first, so it loops without a jump; the hero's camera stays still for the same reason.
+
+Wild nests land on random spots in each fresh world. If one lands on the hero's trail, the tool stops and says so: run it again. Re-record after art changes the clips show.
 
 ## Re-rendering
 
