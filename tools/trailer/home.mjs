@@ -25,6 +25,7 @@ mkdirSync(OUT, { recursive: true });
 const ff = (...a) => execFileSync('ffmpeg', ['-loglevel', 'error', '-y', ...a], { stdio: 'inherit' });
 
 const world = await prepareWorld();
+process.on('exit', () => world.stop()); // however the run ends, so a failed one doesn't keep port 3100
 const { server, url } = await startClient();
 const browser = await launch();
 const page = await openGame(browser, url, { w: 1920, h: 1080, local: LOCAL });
@@ -112,10 +113,7 @@ if (want('hero')) {
     }));
     return { d, gap };
   }, { to, taken, home });
-  if (gap < 14) {
-    await world.stop();
-    throw new Error('a wild nest landed on the hero trail (their spots are random in each fresh world): run it again');
-  }
+  if (gap < 14) throw new Error('a wild nest landed on the hero trail (their spots are random in each fresh world): run it again');
   await world.send(world.home, 'transport', to, { minor_soldier: 400, media_worker: 200 }, 100);
   await world.send(world.home, 'transport', { region: 1, patch: 13, spot: 6 }, { acid_sprayer: 100, desert_ant: 80 }, 100);
   await world.send(world.home, 'transport', { region: 1, patch: 24, spot: 3 }, { hauler: 80, major_soldier: 60 }, 100);

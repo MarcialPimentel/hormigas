@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { CASTES, type CasteId } from '@hormigas/shared';
 import { LoginCard, type LoginMode } from './Login';
 import { Pic } from '../components/ui';
@@ -70,7 +70,7 @@ function ShaftAnts({ playing }: { playing: boolean }) {
   return (
     <>
       {ants.map((a, i) => (
-        <span key={i} className={`shaft-ant${a.up ? ' up' : ''}`} style={{ animationDelay: `${a.delay}s` }}>
+        <span key={i} className={`shaft-ant${a.up ? ' up' : ''}`} style={{ '--delay': `${a.delay}s` } as CSSProperties}>
           <span dangerouslySetInnerHTML={{ __html: a.svg }} />
         </span>
       ))}
@@ -105,6 +105,12 @@ export function Home() {
   useEffect(() => {
     if (reduced) setPlaying(false);
   }, [reduced]);
+
+  // The game and this page share one scroll position: start each at the top (say, when a session ends mid-scroll).
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+    return () => window.scrollTo(0, 0);
+  }, []);
 
   const goTo = (m: LoginMode) => {
     setMode(m);
@@ -171,7 +177,7 @@ export function Home() {
 
         <Layer soil="redclay" title="Raid, defend, recover" media={<Clip src={battleClip} still={battleStill} playing={playing} />}>
           <p>Scout a rival, check your odds and march. Win, and your ants haul home food, even the fallen.</p>
-          <p>If you’re the one raided, part of your stores stays protected, so you can always rebuild. Friends can join you in a supercolony and take on spider dens no colony can beat alone.</p>
+          <p>If you’re the one raided, a raid takes only part of your stores, and a Honeypot Gallery keeps some completely safe. Friends can join you in a supercolony and take on spider dens no colony can beat alone.</p>
         </Layer>
 
         <section className="home-layer deep">

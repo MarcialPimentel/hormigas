@@ -179,7 +179,7 @@ input:focus, textarea:focus { border-color: var(--honey-ink); outline: none; }
 .home-ants p { max-width: 34ch; }
 
 .home-shaft { position: absolute; z-index: 1; top: 0; bottom: calc(var(--deep-h) - 8rem); left: calc(50% - 32px); width: 64px; background: var(--tunnel); overflow: clip; pointer-events: none; }
-.shaft-ant { position: absolute; inset: 0; animation: shaft-down 88.2s linear infinite; }
+.shaft-ant { position: absolute; inset: 0; animation: shaft-down 88.2s linear var(--delay) infinite; }
 .shaft-ant.up { animation-name: shaft-up; }
 .shaft-ant > span { position: absolute; top: -34px; left: -2px; width: 34px; height: 34px; display: grid; place-items: center; transform: rotate(90deg); }
 .shaft-ant.up > span { left: auto; right: -2px; transform: rotate(-90deg); }
@@ -187,6 +187,9 @@ input:focus, textarea:focus { border-color: var(--honey-ink); outline: none; }
 @keyframes shaft-down { from { transform: translateY(0); } to { transform: translateY(calc(100% + 34px)); } }
 @keyframes shaft-up { from { transform: translateY(calc(100% + 34px)); } to { transform: translateY(0); } }
 .home.still .shaft-ant { animation-play-state: paused; }
+/* Play motion is the visitor's own choice, so it beats the reduced-motion rule that stops every animation */
+.home:not(.still) .shaft-ant { animation: shaft-down 88.2s linear var(--delay) infinite !important; }
+.home:not(.still) .shaft-ant.up { animation-name: shaft-up !important; }
 
 .home-queen { width: min(22rem, 80vw); height: 11.5rem; margin: 0 auto; display: grid; place-items: end center; padding-bottom: 1rem; background: radial-gradient(ellipse at 50% 60%, #a06a34, #5e3a1e 72%); border: 10px solid var(--tunnel); border-radius: 50% 50% 46% 54% / 58% 54% 46% 42%; }
 .home-queen svg { width: 11rem; display: block; }

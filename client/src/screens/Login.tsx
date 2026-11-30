@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type RefObject } from 'react';
+import { useEffect, useState, type FormEvent, type RefObject } from 'react';
 import { api } from '../api';
 import { useGame } from '../game';
 
@@ -12,6 +12,8 @@ export function LoginCard({ mode, setMode, nameRef }: { mode: LoginMode; setMode
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // an error belongs to the form it came from, whichever button switched away from it
+  useEffect(() => setError(''), [mode]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -31,10 +33,10 @@ export function LoginCard({ mode, setMode, nameRef }: { mode: LoginMode; setMode
   return (
     <div className="login-card">
       <div className="tabs" role="tablist">
-        <button role="tab" aria-selected={mode === 'register'} className={mode === 'register' ? 'on' : ''} onClick={() => { setMode('register'); setError(''); }}>
+        <button role="tab" aria-selected={mode === 'register'} className={mode === 'register' ? 'on' : ''} onClick={() => setMode('register')}>
           Found a colony
         </button>
-        <button role="tab" aria-selected={mode !== 'register'} className={mode !== 'register' ? 'on' : ''} onClick={() => { setMode('login'); setError(''); }}>
+        <button role="tab" aria-selected={mode !== 'register'} className={mode !== 'register' ? 'on' : ''} onClick={() => setMode('login')}>
           Return to your colony
         </button>
       </div>
@@ -62,12 +64,12 @@ export function LoginCard({ mode, setMode, nameRef }: { mode: LoginMode; setMode
         </button>
         {mode !== 'login' && <p className="hint">Names use letters, numbers and underscores. Passwords need 8+ characters.</p>}
         {mode === 'login' && (
-          <button type="button" className="btn ghost small wide" onClick={() => { setMode('reset'); setError(''); }}>
+          <button type="button" className="btn ghost small wide" onClick={() => setMode('reset')}>
             Forgot your password?
           </button>
         )}
         {mode === 'reset' && (
-          <button type="button" className="btn ghost small wide" onClick={() => { setMode('login'); setError(''); }}>
+          <button type="button" className="btn ghost small wide" onClick={() => setMode('login')}>
             Back to log in
           </button>
         )}
