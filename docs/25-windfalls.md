@@ -30,7 +30,7 @@ This is real ant behaviour (pillar 4). Ants from neighbouring colonies race to l
 
   The pile is **4k / 10k / 18k / 30k / 45k / 70k** by site level, times the kind's size. The level follows the area's strongest active player, like aphid herds and wild nests, and never drops. The gathering multiplier doesn't apply: a windfall is the world's food, not the colony's own gathering.
 - **Guards:** half the time (`guardChance`), wild ants got there first and guard it. There are a few Minor Soldiers at level 1, up to 80 Minor and 35 Major Soldiers at level 6.
-- **Everyone nearby hears of it.** Players with a colony within 1 patch get a report ("Dead grasshopper in the wilds"). Everyone sees windfalls on the map **without scouting**: what it is, how much is left, when it rots, and who holds it. How many ants hold it takes a scout.
+- **Everyone nearby can see it.** Players with a colony within 1 patch who have the game open get a pop-up ("Dead grasshopper in the wilds"), but **no report**: a windfall rots in hours, so a report read after a day away was about something long gone (decided 5 Dec 2026; drop reports were about half of what a returning player found). Everyone sees windfalls on the map **without scouting**: what it is, how much is left, when it rots, and who holds it. How many ants hold it takes a scout.
 - **It rots after 12 h** (`lastsHours`). Whoever holds it carries one last load home; the rest is lost.
 
 - **Recruitment Trails** (Build 20, Harvest, max 3): the holder's loads come home **10% sooner per level** (every 2 h → 1 h 24 min at level 3). It is read as each load sets off, so a level learned while holding counts from the next load. Wild ants have no research. The windfall card, the send card and the "Your ants hold it" report show the holder's pace.
@@ -54,7 +54,7 @@ This is real ant behaviour (pillar 4). Ants from neighbouring colonies race to l
 ## How players see it
 - **Map (2D and 3D patch):** a grasshopper (in 3D a cartoon dead grasshopper on its back, legs up, like the ants), fig, branch or lizard (in 3D a sandy cartoon lizard on its back, legs up, X eyes) on spot 17, with a flag in your colour, another player's, or wild red when guarded. Empty sites show nothing.
 - **Card:** what it is, food left, time until it rots, who holds it. **Claim** / **Fight for it** / **Send more ants**, **Call ants home**, **Raid**, **Scout**.
-- **Reports:** a windfall dropped nearby (with **Show on the map**), your ants hold it, it was stripped clean, it rotted.
+- **Reports:** your ants hold it, it was stripped clean, it rotted. (A windfall dropping nearby is a pop-up only, not a report; older drop reports still show with **Show on the map**.)
 - **Battle reports** read "Fight for Dead grasshopper", and "your ants were driven off" for the side that lost it.
 
 ## Wild ants come for windfalls

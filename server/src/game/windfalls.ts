@@ -41,7 +41,8 @@ import {
   type WindfallKind,
   type WindfallState,
 } from '@hormigas/shared';
-import type { Q, Tx } from '../db';
+import { afterCommit, type Q, type Tx } from '../db';
+import { notify } from '../realtime';
 import { GameError } from '../errors';
 import { advance, getColony, getPlayer, lockColony, saveColony, type Colony } from '../colony';
 import { onEvent, schedule } from '../events';
@@ -154,11 +155,12 @@ const drops = recurringColonyEvent('windfall_drop', {
 
     const def = WINDFALLS.kinds[roll.kind];
     const coords = coordsOf(site);
-    for (const playerId of near) {
-      await addReport(q, world.id, playerId, 'windfall', `${def.name} in the wilds (${coordsKey(coords)})`, {
-        event: 'windfall', kind: roll.kind, windfall: def.name, text: def.text, coords, pile, guarded: roll.guarded, endsAt,
-      }, t);
-    }
+    // No report: a windfall rots in hours, so a report read after a day away is about something long gone
+    // (it was about half of all reports a player came back to). Open tabs get a pop-up and the map shows it.
+    const title = `${def.name} in the wilds (${coordsKey(coords)})`;
+    await afterCommit(q, async () => {
+      for (const playerId of near) notify(playerId, { type: 'windfall', title, coords, endsAt });
+    });
   },
 });
 
