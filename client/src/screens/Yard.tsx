@@ -7,6 +7,7 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } 
 import { WILDS_SPOT, WORLD } from '@hormigas/shared';
 import { api } from '../api';
 import { useGame } from '../game';
+import { AwayCard } from '../components/AwayCard';
 import { useMotion } from '../motion';
 import { fmtCoords, fmtFull } from '../format';
 import { SpotCard, type Coords, type Spot } from '../components/Patch';
@@ -410,6 +411,12 @@ export function Yard({ go }: { go: Nav }) {
               <b>{needs.text}</b>
               <span>{needs.sub}</span>
             </button>
+          )}
+          {/* "While you were away": what happened since the last visit, in place of reading every report */}
+          {!deploy && !sel && (
+            <div className="yard-away">
+              <AwayCard go={panelNav} />
+            </div>
           )}
           {deploy ? (
             <div className="deploy">
