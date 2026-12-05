@@ -22,7 +22,50 @@ export interface AwaySummary {
   research: { id: string; from: number; to: number }[];
   /** net change in stores while away (production, gifts and loot minus losses and spending) */
   stores: Resources;
-  reports: { id: number; type: string; title: string }[];
+  reports: AwayReport[];
+}
+
+export interface AwayReport {
+  id: number;
+  type: string;
+  title: string;
+  /** battles only: how it went for this player, and how many of their ants died */
+  outcome?: 'won' | 'lost' | 'drew';
+  antsLost?: number;
+}
+
+/** Most reports the summary reads back (a page of the reports list is at most 100). */
+const AWAY_MAX_REPORTS = 500;
+
+const sum = (units: Record<string, number> | undefined) => Object.values(units ?? {}).reduce((a, n) => a + (n || 0), 0);
+
+/** A report as the summary needs it: battles say whether this player won and what it cost them. */
+function toAway(x: any): AwayReport {
+  const out: AwayReport = { id: x.id, type: x.type, title: x.title };
+  const d = x.data ?? {};
+  if (x.type === 'battle' && d.winner) {
+    const side = d.perspective === 'attacker' ? 'attacker' : 'defender';
+    out.outcome = d.winner === side ? 'won' : d.winner === 'draw' ? 'drew' : 'lost';
+    if (d.retreatedAfterRound != null && side === 'attacker') out.outcome = 'lost';
+    // a joint raid's or an ally's own losses sit elsewhere; count only plain raids on and by you
+    if (d.jointIndex == null && d.perspective !== 'ally') out.antsLost = sum(d[side]?.lost);
+    else if (d.perspective === 'ally') out.antsLost = sum(d.defender?.allies?.[d.allyIndex]?.lost);
+  }
+  return out;
+}
+
+/** Every report filed after `since`, newest first, reading back page by page. */
+async function reportsSince(since: number): Promise<AwayReport[]> {
+  const out: AwayReport[] = [];
+  let before = 0;
+  while (out.length < AWAY_MAX_REPORTS) {
+    const r = await api.get<{ reports: any[] }>(`/api/reports?limit=100${before ? `&before=${before}` : ''}`);
+    const fresh = r.reports.filter((x) => x.createdAt > since);
+    out.push(...fresh.map(toAway));
+    if (fresh.length < r.reports.length || r.reports.length < 100) break;
+    before = r.reports[r.reports.length - 1].id;
+  }
+  return out;
 }
 
 const keyFor = (playerId: number) => `hormigas.seen.${playerId}`;
@@ -75,8 +118,7 @@ export function useAway(state: ServerState | null, colony: ServerColony | null, 
     if (!before || t - before.at < AWAY_MIN_MS) return;
     let reports: AwaySummary['reports'] = [];
     try {
-      const r = await api.get<{ reports: any[] }>('/api/reports?limit=100');
-      reports = r.reports.filter((x) => x.createdAt > before.at).map((x) => ({ id: x.id, type: x.type, title: x.title }));
+      reports = await reportsSince(before.at);
     } catch {
       /* show the rest anyway */
     }

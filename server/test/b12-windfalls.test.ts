@@ -89,13 +89,11 @@ describe('windfall sites', () => {
 });
 
 describe('a windfall drops', () => {
-  it('everyone nearby hears of it and sees it on the map without scouting', async () => {
+  it('everyone nearby sees it on the map without scouting, and gets no report (it rots before most would read it)', async () => {
     const { pile, endsAt } = await dropNow(2, { kind: 'grasshopper' });
     expect(endsAt - clock.t).toBeCloseTo((WINDFALLS.lastsHours * H) / speed, -4);
     for (const who of [a, b]) {
-      const rep = await latest(who, 'windfall');
-      expect(rep.title).toContain('in the wilds');
-      expect(rep.data.event).toBe('windfall');
+      expect((await reports(who, 'windfall')).filter((r: any) => r.data.event === 'windfall')).toEqual([]);
       const spot = await spotOf(who, 2);
       expect(spot.colony).toMatchObject({ known: 'known', kind: 'wild', name: 'Dead grasshopper', windfall: { kind: 'grasshopper', held: false, yours: false, left: pile } });
     }
