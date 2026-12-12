@@ -209,6 +209,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
           if (!pushNotification(msg.report.title, undefined, `report-${msg.report.id}`) && document.visibilityState === 'visible') toast('ok', msg.report.title);
           if (msg.report.type === 'nest_event' && msg.report.kind) emitMoment({ kind: 'nest_event', event: msg.report.kind });
         }
+        // a windfall dropped nearby: no report (it rots in hours), just a pop-up while the game is in view
+        if (msg.type === 'windfall' && document.visibilityState === 'visible') toast('ok', msg.title);
         const alert = msg.type === 'incoming' ? incomingAlert(msg) : null;
         if (alert) {
           if (!pushNotification(alert, `Arrives ${new Date(msg.arriveAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`, 'incoming'))

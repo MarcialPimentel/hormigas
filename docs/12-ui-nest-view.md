@@ -125,7 +125,7 @@ The game should *show* the colony at work, not only list timers. (Build 3 used d
 - "Reduce motion" turns off the moving parts; the static state (fills, eggs, parties' positions) still shows. A **Motion** button in the corner of the nest view picks auto (follow the device's reduce-motion setting), on or off, saved per browser. Desktop OSes often report reduce-motion when system animations are off, which froze the ants for players who never asked for it.
 
 **Other screens**
-- **While you were away:** after 20+ minutes away, the Colony screen opens with a card listing chambers that grew, research learned, the change in stores and the reports filed meanwhile. Built from a snapshot the browser keeps; nothing new on the server.
+- **While you were away:** after 20+ minutes away, the Colony screen (phones) and the Whole Yard (computers, top right) open with a card listing chambers that grew, research learned, the change in stores and the reports filed meanwhile, grouped by kind. Battles read as one line: how many won and lost and how many of your ants died. Each group opens Reports. It reads every report since the last visit (up to 500). Built from a snapshot the browser keeps; nothing new on the server.
 - **Pop-ups in view:** finished builds, research and brood, and new reports, show as in-game pop-ups when the tab is open (browser notifications when it's in the background).
 - **+N pops:** food arriving all at once (cargo, loot, a gift) floats up as "+N" over the resource bar.
 - **Parties on the move:** mission rows, "Happening now" and the patch's spot card (Missions) show a small track with walking ants: ours outbound and home (with cargo), raids and scouts heading for us (red).
