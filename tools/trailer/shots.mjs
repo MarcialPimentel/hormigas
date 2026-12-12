@@ -9,5 +9,5 @@ export const LOCAL = {
 };
 
 /** The game's menus, bars and cards, hidden so the picture is just the world. */
-export const HIDE = `.topbar,.resbar,.nav,.yard-rail,.yard-top,.yard-right,.yard-help,.yard-battle,.toasts,.away-card,.fps-meter{display:none!important}
+export const HIDE = `.topbar,.resbar,.nav,.yard-rail,.yard-top,.yard-right,.yard-help,.yard-battle,.toasts,.away-card,.fps-meter,.yard-panel,.float-col,.float-name{display:none!important}
 .app.yard-mode{grid-template-rows:minmax(0,1fr)!important}.app.yard-mode .content{grid-row:1!important}`;

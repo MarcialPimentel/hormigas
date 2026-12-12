@@ -1,8 +1,8 @@
 # Trailer
 
-_Current as of 2026-11-03._
+_Current as of 2026-12-12._
 
-A ~35-second trailer for Hormigas, captured from the real game: `art/trailer/hormigas_trailer_1080p30.mp4` (1920×1080, 30 fps, H.264 + AAC), with a poster image `art/trailer/hormigas_trailer_poster.jpg`. Made the same way as Papercut's store trailer (papercut#56): nothing is painted or animated by hand. Every shot is the game drawing its own world, and the music is the game's own march.
+A ~35-second trailer for Hormigas, captured from the real game: `art/trailer/hormigas_trailer_1080p30.mp4` (1920×1080, 30 fps, H.264 + AAC), with a poster image `art/trailer/hormigas_trailer_poster.jpg`. Made the same way as Papercut's store trailer (papercut#56): nothing is painted or animated by hand. Every shot is the game drawing its own world, and the music is the game's own Suno songs.
 
 ## What it shows
 
@@ -34,7 +34,7 @@ Captions sit near the top, clear of the action and of the bottom fifth that phon
 
 Captions carry the pitch with the sound off (most sites autoplay muted), in the game's own fonts and colours. They only claim what the game does today, and lean on the pillars: the colony lives while you're away (1), fair by design (3), the ant fantasy is the mechanics (4).
 
-**Music:** the march from [sound.md](sound.md), rendered offline to follow the edit: the quiet "idle" march under the open and title, the full "march" from the nest on, "tense" for the raid, back to "march" for the pull-back, faded out under the end card. It's seeded, so every render plays the same tune. (Since 4 Nov the game plays Marz's Suno songs instead and `march.ts` is gone, so `music.mjs` must be switched to the songs before the next re-render.)
+**Music:** the game's own songs (`client/public/music/`, made in Suno), cut to follow the edit: "Home in the Dirt" under the open and title, "Ants on the march" from the nest on, "Raid on the nest" for the raid, back to "Ants on the march" for the pull-back, faded out under the end card. Each song picks up where it left off, with a short crossfade at each change, so every render sounds the same.
 
 ## How it's made
 
@@ -43,10 +43,10 @@ Captions carry the pitch with the sound off (most sites autoplay muted), in the 
 - **`world.mjs`** builds a **separate trailer world** from scratch on every run: the database `hormigas_trailer` in the same Docker Postgres (your development world, database `hormigas`, is never touched), with its own game server on port 3100 at speed ×20. It seeds one late-game player, Myrmidon of Red Hill (every chamber dug deep, the full roster of castes, research, 13 colonies), 25 rival colonies around the yard, every patch explored and every colony scouted. It fights one raid on the neighbour (Formica Rex, defended well enough to last four rounds) and sends columns out at full speed to far-off targets, so they're still walking during the capture.
 - **`director.js`** runs inside the game page: a fake clock, so animation frames, `performance.now()` and `Date.now()` only move when the tool says. Every frame is captured exactly, however long a screenshot takes.
 - **`capture.mjs`** opens the game in a headless Chromium (with the GPU) at 1920×1080, hides the menus and bars, flies the camera along each shot's path frame by frame, saves the frames, draws the title and end cards, and has ffmpeg cut it together with the music. The browser uses a time zone where it's midday, because the nest's sky follows the local hour.
-- **`music.mjs`** renders the march into a WAV on a blank page of the game's dev server.
+- **`music.mjs`** cuts the three songs into one WAV that follows the edit's cues (ffmpeg, no browser).
 - **`scout.mjs`**, **`scout-nest.mjs`**: stills from a list of camera spots, to plan new shots. **`serve.mjs`** serves the game against the trailer world to look around by hand (log in as Myrmidon, password in `tools/trailer/lib.mjs`; it's a local test account).
 
-Two tiny game-code hooks make the camera drivable, both **development builds only** (stripped from production, like the music's `__march` hook): `window.__yard` in the Whole Yard scene and `window.__nest3d` in the 3D nest.
+Two tiny game-code hooks make the camera drivable, both **development builds only** (stripped from production): `window.__yard` in the Whole Yard scene and `window.__nest3d` in the 3D nest.
 
 `npm run trailer -- --vertical` makes the vertical cut instead (frames in `tools/trailer/cache/vertical/`).
 
