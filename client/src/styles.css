@@ -1097,6 +1097,8 @@ pre.report-body { white-space: pre-wrap; overflow-x: auto; }
 .yard-ladder button[aria-pressed='true'] { background: var(--honey); color: #2B1D13; }
 .yard-right { position: absolute; right: 12px; top: 60px; bottom: 40px; width: 360px; z-index: 4; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .yard-right > * { pointer-events: auto; }
+.yard-away { max-height: 60vh; overflow-y: auto; border-radius: var(--r-md); }
+.yard-away:empty { display: none; }
 .yard-right .deploy, .yard-card { background: var(--soil); border: 1px solid var(--seam); border-radius: var(--r-md); box-shadow: var(--float-shadow); overflow: auto; min-height: 0; padding: 0.75rem; position: relative; }
 .yard-card-x { position: absolute; top: 6px; right: 6px; z-index: 1; }
 .yard-hint { background: var(--wall); border-radius: 8px; padding: 0.35rem 0.6rem; margin: 0; }
