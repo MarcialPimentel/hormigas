@@ -40,16 +40,17 @@ const AWAY_MAX_REPORTS = 500;
 const sum = (units: Record<string, number> | undefined) => Object.values(units ?? {}).reduce((a, n) => a + (n || 0), 0);
 
 /** A report as the summary needs it: battles say whether this player won and what it cost them. */
-function toAway(x: any): AwayReport {
+export function toAway(x: any): AwayReport {
   const out: AwayReport = { id: x.id, type: x.type, title: x.title };
   const d = x.data ?? {};
   if (x.type === 'battle' && d.winner) {
     const side = d.perspective === 'attacker' ? 'attacker' : 'defender';
     out.outcome = d.winner === side ? 'won' : d.winner === 'draw' ? 'drew' : 'lost';
     if (d.retreatedAfterRound != null && side === 'attacker') out.outcome = 'lost';
-    // a joint raid's or an ally's own losses sit elsewhere; count only plain raids on and by you
-    if (d.jointIndex == null && d.perspective !== 'ally') out.antsLost = sum(d[side]?.lost);
+    // only this player's own dead: in a joint raid or as an ally, not the whole side's
+    if (d.jointIndex != null) out.antsLost = sum(d.joint?.members?.[d.jointIndex]?.lost);
     else if (d.perspective === 'ally') out.antsLost = sum(d.defender?.allies?.[d.allyIndex]?.lost);
+    else out.antsLost = sum(d[side]?.lost);
   }
   return out;
 }

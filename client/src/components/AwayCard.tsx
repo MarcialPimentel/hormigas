@@ -25,7 +25,7 @@ const GROUP: Record<string, string> = {
   relocate: 'Ants moved',
 };
 
-/** "4 won · 1 lost · 37 ants lost": a pile of battle reports as one line. */
+/** "4 won · 1 lost · 37 ants died": a pile of battle reports as one line. */
 function battleLine(rs: AwayReport[]) {
   const n = (o: string) => rs.filter((r) => r.outcome === o).length;
   const dead = rs.reduce((a, r) => a + (r.antsLost ?? 0), 0);

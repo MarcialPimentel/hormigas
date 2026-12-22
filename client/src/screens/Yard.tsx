@@ -412,8 +412,9 @@ export function Yard({ go }: { go: Nav }) {
               <span>{needs.sub}</span>
             </button>
           )}
-          {/* "While you were away": what happened since the last visit, in place of reading every report */}
-          {!deploy && !sel && (
+          {/* "While you were away": what happened since the last visit, in place of reading every report.
+              It waits while a wide panel (Research, Journal) is open, or it would cover it. */}
+          {!deploy && !sel && !(panel && WIDE_PANELS.includes(panel)) && (
             <div className="yard-away">
               <AwayCard go={panelNav} />
             </div>
