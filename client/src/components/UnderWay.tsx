@@ -1,16 +1,16 @@
 // Everything under way, at a glance (the war room's right column, the Missions list on phones, and the card on
 // the Colony screen): parties coming at you first, then your own missions, each with a real progress bar
 // (out to the target, the tick where it arrives, and home again), a countdown and Recall.
-import { CASTES, MISSION_TYPES, type MissionType } from '@hormigas/shared';
+import { CASTES, MISSION_TYPES, RESOURCE_IDS, type MissionType } from '@hormigas/shared';
 import { api } from '../api';
 import { useGame } from '../game';
 import { fmtClock, fmtCoords, fmtDuration, fmtFull } from '../format';
 import { Empty, TRIP_LOAD, tripAnt } from './ui';
 import { useMotion } from '../motion';
-import { incomingName, pactNote } from '../incoming';
+import { INCOMING_ADVICE, incomingName, pactNote } from '../incoming';
 import type { Caste } from '../art/ants';
 import type { Nav } from '../nav';
-import { SWARM_ADVICE, SwarmIntel, scoutable } from './SwarmIntel';
+import { SwarmIntel, scoutable } from './SwarmIntel';
 
 type Coords = { region: number; patch: number; spot: number };
 /** A row was clicked: show its column. `key` is the patch scene's party key ('m12', 'i7'). */
@@ -76,8 +76,8 @@ export function UnderWay({ onFocus, compact, limit, go: nav }: { onFocus?: Focus
   const { state, colony, act, now } = useGame();
   if (!state || !colony) return null;
   const homes = new Map((state.colonies ?? []).map((c) => [c.id, c]));
-  const incoming = ((state.incoming ?? []) as any[]).slice().sort((a, b) => Number(b.hostile) - Number(a.hostile) || a.arriveAt - b.arriveAt);
-  const missions = ((state.missions ?? []) as any[]).slice().sort((a, b) => (a.status === 'outbound' ? a.arriveAt : a.returnAt ?? Infinity) - (b.status === 'outbound' ? b.arriveAt : b.returnAt ?? Infinity));
+  const incoming = (state.incoming ?? []).slice().sort((a, b) => Number(b.hostile) - Number(a.hostile) || a.arriveAt - b.arriveAt);
+  const missions = (state.missions ?? []).slice().sort((a, b) => (a.status === 'outbound' ? a.arriveAt : a.returnAt ?? Infinity) - (b.status === 'outbound' ? b.arriveAt : b.returnAt ?? Infinity));
   if (!incoming.length && !missions.length) return <Empty>Nothing under way. Tap a spot on the patch to send ants there.</Empty>;
   const rows = [...incoming.map((i) => ({ kind: 'in' as const, i })), ...missions.map((m) => ({ kind: 'm' as const, m }))];
   const shown = limit ? rows.slice(0, limit) : rows;
@@ -107,12 +107,12 @@ export function UnderWay({ onFocus, compact, limit, go: nav }: { onFocus?: Focus
                 {i.hostile && (i.type === 'swarm' || ((i.type === 'raid' || i.type === 'claim') && (i.wild || i.herd))) && (
                   <p className="uw-advice">
                     {i.type === 'swarm'
-                      ? SWARM_ADVICE
+                      ? INCOMING_ADVICE.swarm
                       : i.windfall
-                        ? "They're coming to fight your ants for the windfall. Send more soldiers to hold it, or call your ants home with a load before they land."
+                        ? INCOMING_ADVICE.windfall.card
                         : i.herd
-                        ? "They're after your tenders and the honeydew. Send more soldiers to tend it, or call your tenders home before they land."
-                        : 'Wild ants. Keep soldiers at home to fight them off, or send your army away until they’ve gone.'}
+                        ? INCOMING_ADVICE.herd
+                        : INCOMING_ADVICE.wild.card}
                   </p>
                 )}
                 <p className="uw-sub">
@@ -156,7 +156,7 @@ export function UnderWay({ onFocus, compact, limit, go: nav }: { onFocus?: Focus
                 back={p.phase === 'back'}
                 still={p.phase === 'holding'}
                 caste={m.type === 'colonize' ? 'alate' : soldierLed(m.units) ? 'soldier' : 'worker'}
-                loads={p.phase === 'back' ? Object.keys(TRIP_LOAD).filter((r) => (m.cargo?.[r] ?? 0) > 0) : []}
+                loads={p.phase === 'back' ? RESOURCE_IDS.filter((r) => (m.cargo?.[r] ?? 0) > 0) : []}
               />
               <p className="uw-sub">
                 {homes.size > 1 && from ? `From ${from.name} · ` : ''}

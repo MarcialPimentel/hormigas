@@ -1,7 +1,7 @@
 // "While you were away": remembers what the colony looked like when the player last had the game open,
 // and on return lists what changed (chambers, research, stores) plus the reports filed meanwhile.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { RESOURCE_IDS, type Resources } from '@hormigas/shared';
+import { RESOURCE_IDS, type ReportRow, type ReportsResponse, type Resources } from '@hormigas/shared';
 import { api } from './api';
 import type { ServerColony, ServerState } from './game';
 
@@ -40,16 +40,16 @@ const AWAY_MAX_REPORTS = 500;
 const sum = (units: Record<string, number> | undefined) => Object.values(units ?? {}).reduce((a, n) => a + (n || 0), 0);
 
 /** A report as the summary needs it: battles say whether this player won and what it cost them. */
-export function toAway(x: any): AwayReport {
+export function toAway(x: ReportRow): AwayReport {
   const out: AwayReport = { id: x.id, type: x.type, title: x.title };
-  const d = x.data ?? {};
-  if (x.type === 'battle' && d.winner) {
+  if (x.type === 'battle' && x.data && !x.data.turnedBack && x.data.winner) {
+    const d = x.data;
     const side = d.perspective === 'attacker' ? 'attacker' : 'defender';
     out.outcome = d.winner === side ? 'won' : d.winner === 'draw' ? 'drew' : 'lost';
     if (d.retreatedAfterRound != null && side === 'attacker') out.outcome = 'lost';
     // only this player's own dead: in a joint raid or as an ally, not the whole side's
     if (d.jointIndex != null) out.antsLost = sum(d.joint?.members?.[d.jointIndex]?.lost);
-    else if (d.perspective === 'ally') out.antsLost = sum(d.defender?.allies?.[d.allyIndex]?.lost);
+    else if (d.perspective === 'ally') out.antsLost = sum(d.defender?.allies?.[d.allyIndex ?? -1]?.lost);
     else out.antsLost = sum(d[side]?.lost);
   }
   return out;
@@ -60,7 +60,7 @@ async function reportsSince(since: number): Promise<AwayReport[]> {
   const out: AwayReport[] = [];
   let before = 0;
   while (out.length < AWAY_MAX_REPORTS) {
-    const r = await api.get<{ reports: any[] }>(`/api/reports?limit=100${before ? `&before=${before}` : ''}`);
+    const r = await api.get<ReportsResponse>(`/api/reports?limit=100${before ? `&before=${before}` : ''}`);
     const fresh = r.reports.filter((x) => x.createdAt > since);
     out.push(...fresh.map(toAway));
     if (fresh.length < r.reports.length || r.reports.length < 100) break;
@@ -103,7 +103,7 @@ export function useAway(state: ServerState | null, colony: ServerColony | null, 
   const snap = useCallback((): Snapshot | null => {
     const { state: s, colony: c, now: t } = latest.current;
     if (!s || !c) return null;
-    return { at: Math.max(t, s.serverNow), colonyId: c.id, chambers: { ...c.chambers } as any, research: { ...s.player.research }, resources: { ...c.resources } };
+    return { at: Math.max(t, s.serverNow), colonyId: c.id, chambers: { ...c.chambers }, research: { ...s.player.research }, resources: { ...c.resources } };
   }, []);
 
   /** Compare the stored snapshot with now; show a summary if the player was gone long enough. */
@@ -127,7 +127,7 @@ export function useAway(state: ServerState | null, colony: ServerColony | null, 
     const stores = Object.fromEntries(RESOURCE_IDS.map((r) => [r, same ? Math.floor(c.resources[r] - before.resources[r]) : 0])) as Resources;
     const out: AwaySummary = {
       since: before.at,
-      chambers: same ? levelUps(before.chambers, c.chambers as any) : [],
+      chambers: same ? levelUps(before.chambers, c.chambers) : [],
       research: levelUps(before.research, s.player.research),
       stores,
       reports,

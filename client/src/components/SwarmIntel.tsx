@@ -2,14 +2,10 @@
 // the button to scout it. Until scouts reach it, you don't know how big it is (nor, for a swarm, which of the three
 // sizes). Once they do, its real count and make-up show here with live odds against the ants you have at home right now.
 import { useMemo } from 'react';
-import { CASTES, SWARM, groundDefensePct, presentUnits, previewBattle, swarmScoutOdds, type CasteId, type ResearchLevels, type UnitCounts } from '@hormigas/shared';
+import { CASTES, SWARM, groundDefensePct, presentUnits, previewBattle, swarmScoutOdds, type CasteId, type IncomingView, type ResearchLevels, type UnitCounts } from '@hormigas/shared';
 import { useGame } from '../game';
 import { fmtFull } from '../format';
 import type { Nav } from '../nav';
-
-/** The swarm card's line before it's scouted: no numbers, just the choice. */
-export const SWARM_ADVICE =
-  "Army ants are marching in from the wilds. Most are foraging columns your soldiers can handle, some are war columns that cost dearly, and now and then a great swarm comes that could overrun your colony. Beat it to keep its prey and haul the corpses, or send your soldiers away and let it take some unprotected food. It never touches chambers.";
 
 const plural = (id: CasteId, n: number) => `${fmtFull(n)} ${CASTES[id].name}${n === 1 ? '' : 's'}`;
 /** "68 Minor Soldiers and 17 Major Soldiers" */
@@ -19,10 +15,10 @@ export const swarmMakeUp = (units: UnitCounts) => {
 };
 
 /** An incoming party your Scouts can go out to meet: a hostile raid, claim or swarm (the server sends `scouted` for these). */
-export const scoutable = (i: any) => !!i?.hostile && typeof i.scouted === 'boolean';
+export const scoutable = (i: IncomingView | null | undefined) => !!i?.hostile && typeof i.scouted === 'boolean';
 
 /** Under a raid's or swarm's card: a button to scout it, or (once scouted) what it is and your odds. */
-export function SwarmIntel({ i, go }: { i: any; go?: Nav }) {
+export function SwarmIntel({ i, go }: { i: IncomingView; go?: Nav }) {
   const { state, colony, selectColony } = useGame();
   if (!state || !colony || !scoutable(i)) return null;
   const swarm = i.type === 'swarm';

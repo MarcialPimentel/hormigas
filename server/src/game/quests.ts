@@ -1,4 +1,4 @@
-import { CHAMBER_IDS, QUESTS, add, addCounts, nextQuest, type QuestProgressInput, type UnitCounts } from '@hormigas/shared';
+import { CHAMBER_IDS, QUESTS, add, addCounts, nextQuest, type QuestProgressInput, type QuestStatus, type UnitCounts } from '@hormigas/shared';
 import type { Q, Tx } from '../db';
 import { now } from '../clock';
 import { GameError } from '../errors';
@@ -24,7 +24,7 @@ export async function questInput(q: Q, playerId: number): Promise<QuestProgressI
   return { chambers, units, missionsSent: sent.rows.map((r: any) => r.type), wildRaidsWon: wild.rows[0].n };
 }
 
-export async function questStatus(q: Q, playerId: number) {
+export async function questStatus(q: Q, playerId: number): Promise<QuestStatus> {
   const r = await q.query('SELECT quests_claimed FROM players WHERE id = $1', [playerId]);
   const claimed: string[] = r.rows[0]?.quests_claimed ?? [];
   const quest = nextQuest(claimed);

@@ -5,8 +5,11 @@ import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react';
 import {
   WORLD, WILDS_SPOT, TERRAIN, CHAMBERS, CASTES, DEFENSES, DISCOVERY_MESSAGES, WILD_SCENTS, HERDS, herdBonusPct, windfallDeliverEveryHours, windfallLoadCutPct, foundColonyBlocker, isSiteSpot, raidBlockMessage, terrainForSpot, terrainTraits,
   RESOURCE_IDS, type Knowledge, type Relation, type Resources, type ScentHint, type ScentKind, type TerrainId, type WindfallKind,
+  type BattleReportData,
+  type IntelResponse,
+  type Intel,
 } from '@hormigas/shared';
-import { RESOURCE_LABEL } from '../describe';
+import { RESOURCE_LABEL } from '../text';
 import { api } from '../api';
 import { useGame } from '../game';
 import { fmtAgo, fmtCoords, fmtDuration, fmtHours, fmtNum } from '../format';
@@ -102,7 +105,7 @@ export interface Spot {
 
 export const isScent = (c: SpotColony | null | undefined) => !!c && (c.known === 'scent' || c.known === 'familiar');
 
-interface RegionPatch { patch: number; colonies: number; wild: boolean; mine: boolean }
+export interface RegionPatch { patch: number; colonies: number; wild: boolean; mine: boolean }
 /** How this player sees a patch (fog of war, docs/22-discovery.md#fog-of-war). */
 export type PatchFog = 'visible' | 'explored' | 'unexplored';
 
@@ -128,8 +131,8 @@ export const regionName = (r: number) => WORLD.regionNames[r - 1] ?? `Region ${r
 /** Parties moving to or from one spot: ours heading there or back, and anyone heading from there to us. */
 function useMovements(at: Coords, home: Coords) {
   const { state, colony } = useGame();
-  const ours = (state?.missions ?? []).filter((m: any) => same(m.target, at));
-  const theirs = (state?.incoming ?? []).filter((i: any) => same(i.origin, at) || (same(at, home) && i.targetColonyId === colony?.id));
+  const ours = (state?.missions ?? []).filter((m) => same(m.target, at));
+  const theirs = (state?.incoming ?? []).filter((i) => same(i.origin, at) || (same(at, home) && i.targetColonyId === colony?.id));
   return { ours, theirs };
 }
 
@@ -142,11 +145,11 @@ function Movements({ at, home }: { at: Coords; home: Coords }) {
     const out = m.status === 'outbound';
     rows.push(
       <li key={`m${m.id}`}>
-        <Trip departAt={m.departAt} arriveAt={m.arriveAt} returnAt={m.returnAt} status={m.status} cargo={m.cargo} />
+        <Trip departAt={m.departAt} arriveAt={m.arriveAt} returnAt={m.returnAt ?? undefined} status={m.status} cargo={m.cargo} />
         <span>
           {m.status === 'holding'
             ? 'Your soldiers are holding position here'
-            : `Your ${(MISSION_LABEL[m.type as MissionType] ?? m.type).toLowerCase()} party ${out ? `arrives ${inT(m.arriveAt)}` : `is heading home, back ${inT(m.returnAt)}`}`}
+            : `Your ${(MISSION_LABEL[m.type as MissionType] ?? m.type).toLowerCase()} party ${out ? `arrives ${inT(m.arriveAt)}` : `is heading home, back ${inT(m.returnAt!)}`}`}
         </span>
       </li>,
     );
@@ -241,7 +244,7 @@ export function SpotMark({ s, at, home, selected, onPick }: { s: Spot; at: Coord
   const c = s.colony;
   const wilds = s.spot === WILDS_SPOT;
   const { ours, theirs } = useMovements(at, home);
-  const hostile = theirs.some((i: any) => i.hostile);
+  const hostile = theirs.some((i) => i.hostile);
   const scent = isScent(c);
   const site = isSiteSpot(s.spot);
   const label = wilds
@@ -413,7 +416,6 @@ function WildSite({ c, x, y }: { c: SpotColony; x: number; y: number }) {
 
 /* ---------- a spot's card ---------- */
 
-interface Intel { reportId: number; at: number; data: any }
 
 const total = (o: Record<string, number> | undefined) => Object.values(o ?? {}).reduce((a, b) => a + (b ?? 0), 0);
 
@@ -425,7 +427,7 @@ function ScoutView({ at }: { at: Coords }) {
     let live = true;
     setIntel(undefined);
     api
-      .get(`/api/intel?region=${at.region}&patch=${at.patch}&spot=${at.spot}`)
+      .get<IntelResponse>(`/api/intel?region=${at.region}&patch=${at.patch}&spot=${at.spot}`)
       .then((r) => live && setIntel(r.intel))
       .catch(() => live && setIntel(null));
     return () => {
@@ -475,7 +477,7 @@ export function SpotCard({ s, at, onAct }: { s: Spot; at: Coords; onAct: (type: 
   const { colony, state, now, act, selectColony } = useGame();
   if (!colony || !state) return null;
   // a Winged Queen at home (or one this colony could raise), and room under the colony cap: same rules the server checks
-  const flying = (state.missions ?? []).filter((m: any) => m.type === 'colonize' && m.status === 'outbound').length;
+  const flying = (state.missions ?? []).filter((m) => m.type === 'colonize' && m.status === 'outbound').length;
   const foundBlocker = foundColonyBlocker(colony, state.player.research, state.colonies.length + flying);
   const canFound = !foundBlocker;
   const c = s.colony;
@@ -695,8 +697,8 @@ function WorldPicker({ region, patch, onGo }: { region: number; patch: number; o
     let live = true;
     setOverview(null);
     api
-      .get(`/api/map/region?region=${shown}`)
-      .then((r) => live && (setOverview(r.patches), setFogs(new Map((r.fog ?? []).map((f: { patch: number; fog: PatchFog }) => [f.patch, f.fog])))))
+      .get<{ patches: RegionPatch[]; fog?: { patch: number; fog: PatchFog }[] }>(`/api/map/region?region=${shown}`)
+      .then((r) => live && (setOverview(r.patches), setFogs(new Map((r.fog ?? []).map((f) => [f.patch, f.fog])))))
       .catch(() => live && setOverview([]));
     return () => {
       live = false;
@@ -752,7 +754,7 @@ function WorldPicker({ region, patch, onGo }: { region: number; patch: number; o
  * `selected` highlights the current mission target when it's in view.
  */
 /** Which patch view to show, 3D or drawn: saved per browser; a replay asks for 3D; falls back if WebGL fails. */
-export function usePatchMode(replay?: unknown) {
+export function usePatchMode(replay?: BattleReportData) {
   const [mode, setMode] = useState<PatchMode>(() => (replay && finePointer() ? '3d' : savedMode()));
   const [failed3d, setFailed3d] = useState(false);
   const choose = (m: PatchMode) => {
@@ -789,7 +791,7 @@ export function PatchView({ start, selected, onAct, replay, go: nav, pm: given, 
   start?: { region: number; patch: number };
   selected?: Coords;
   onAct: (type: MissionType, at: Coords) => void;
-  replay?: unknown;
+  replay?: BattleReportData;
   go?: (screen: string) => void;
   pm?: PatchMode3;
   stage?: Stage;
@@ -817,7 +819,7 @@ export function PatchView({ start, selected, onAct, replay, go: nav, pm: given, 
   useEffect(() => {
     let live = true;
     api
-      .get(`/api/map?region=${region}&patch=${patch}`)
+      .get<{ spots: Spot[]; fog?: PatchFog | null; seenAt?: number | null }>(`/api/map?region=${region}&patch=${patch}`)
       .then((r) => live && (setSpots(r.spots), setFog({ fog: r.fog ?? null, seenAt: r.seenAt ?? null }), setError('')))
       .catch((e) => live && setError(e.message));
     return () => {
@@ -846,7 +848,7 @@ export function PatchView({ start, selected, onAct, replay, go: nav, pm: given, 
   const nearest = (dir: 1 | -1) => {
     setJumping(true);
     api
-      .get(`/api/map/nearest?region=${region}&patch=${patch}&dir=${dir}`)
+      .get<{ found: { region: number; patch: number } | null }>(`/api/map/nearest?region=${region}&patch=${patch}&dir=${dir}`)
       .then((r) => (r.found ? (go(r.found.region, r.found.patch), setError('')) : setError("No other colonies on the patches you've explored yet. Send Scouts to survey further.")))
       .catch((e) => setError(e.message))
       .finally(() => setJumping(false));

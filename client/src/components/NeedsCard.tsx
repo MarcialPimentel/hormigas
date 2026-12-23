@@ -6,21 +6,6 @@ import { fmtDuration } from '../format';
 import { Cost } from './ui';
 import type { Nav } from '../nav';
 
-interface Need {
-  day: number;
-  slot: number;
-  id: string;
-  title: string;
-  hint: string;
-  screen: string;
-  done: number;
-  target: number;
-  ready: boolean;
-  claimed: boolean;
-  carried: boolean;
-  expiresAt: number;
-}
-
 const YESTERDAY_KEY = 'hormigas.yesterdaySeen';
 
 /** `here`: the screen this card sits on; a need pointing there gets no Show me (it would go nowhere). */
@@ -35,20 +20,20 @@ export function NeedsCard({ nav, here }: { nav: Nav; here?: string }) {
   });
   const needs = state?.needs;
   if (!needs || !colony) return null;
-  const list: Need[] = needs.needs;
-  const showYesterday = needs.yesterday && needs.yesterday.rows.length > 0 && seenDay !== needs.day;
-  if (list.length === 0 && !showYesterday) return null;
+  const list = needs.needs;
+  const yesterday = needs.yesterday && needs.yesterday.rows.length > 0 && seenDay !== needs.day ? needs.yesterday : null;
+  if (list.length === 0 && !yesterday) return null;
   const open = list.filter((n) => !n.claimed);
   const doneToday = list.filter((n) => n.claimed).length;
 
   return (
     <section className="needs" aria-label="Colony needs">
-      {showYesterday && (
+      {yesterday && (
         <div className="needs-yesterday">
           <p className="small">
-            <strong>{needs.yesterday.days === 1 ? 'Yesterday in the colony' : `The last ${needs.yesterday.days} days in the colony`}</strong>
+            <strong>{yesterday.days === 1 ? 'Yesterday in the colony' : `The last ${yesterday.days} days in the colony`}</strong>
             {': '}
-            {needs.yesterday.rows.map((r: { text: string }) => r.text).join(' · ')}.
+            {yesterday.rows.map((r) => r.text).join(' · ')}.
           </p>
           <button
             className="btn ghost small"

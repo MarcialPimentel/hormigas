@@ -16,9 +16,9 @@ import { claimNeed, journalStatus, markJournalSeen, needsStatus, rerollNeed, set
 import { playerDeeds } from '../game/stats';
 import { hasForagedBefore } from '../game/forage';
 import { membershipOf } from '../game/diplomacy';
-import { isInactive } from '@hormigas/shared';
+import { isInactive, type ColonyView, type StateResponse } from '@hormigas/shared';
 
-export function colonyView(c: Colony) {
+export function colonyView(c: Colony): ColonyView {
   return {
     id: c.id,
     name: c.name,
@@ -58,7 +58,7 @@ export async function gameRoutes(app: FastifyInstance) {
   });
 
   /** Everything the client needs to render: player, colony list, and one colony in full. */
-  app.get('/api/state', async (req) => {
+  app.get('/api/state', async (req): Promise<StateResponse> => {
     const q = getPool();
     const t = now();
     const world = await getWorld(q);

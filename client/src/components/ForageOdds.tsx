@@ -1,15 +1,5 @@
-import { FORAGE_OUTCOMES, forageOdds, forageOddsSummary, type ForageOutcome } from '@hormigas/shared';
-
-const OUTCOME_LABEL: Record<ForageOutcome, string> = {
-  food_cache: 'Food cache',
-  dead_beetle: 'Dead beetle (Protein)',
-  nothing: 'Nothing found',
-  lost_trail: 'Lost the trail (back late)',
-  shortcut: 'Shortcut (back early)',
-  spider_ambush: 'Spider ambush (some lost)',
-  rainstorm: 'Rainstorm (many lost)',
-  the_boot: 'The Boot (all lost)',
-};
+import { FORAGE_OUTCOMES, forageOdds, forageOddsSummary } from '@hormigas/shared';
+import { OUTCOME_LABEL } from '../text';
 
 const pct = (n: number) => `${n < 10 && n % 1 ? n.toFixed(1) : Math.round(n)}%`;
 

@@ -8,6 +8,7 @@ import {
   scentFadeMs,
   supercolonyNameProblem,
   truceNoticeMs,
+  type DiplomacyReport,
   type RelationInfo,
 } from '@hormigas/shared';
 import type { Q, Tx } from '../db';
@@ -146,8 +147,10 @@ async function lockTruce(q: Q, id: number) {
   return r.rows[0];
 }
 
+type TruceNews = { event: 'truce_active' | 'truce_ended' } | { event: 'truce_ending'; endsAt: number; by: string };
+
 /** Both sides get the same report, written for each. */
-async function reportBoth(q: Q, worldId: number, a: Player, b: Player, title: (me: Player, them: Player) => string, data: object, at: number) {
+async function reportBoth(q: Q, worldId: number, a: Player, b: Player, title: (me: Player, them: Player) => string, data: TruceNews, at: number) {
   for (const [me, them] of [[a, b], [b, a]] as const) {
     await addReport(q, worldId, me.id, 'diplomacy', title(me, them), { ...data, with: them.username }, at);
     notify(me.id, { type: 'diplomacy' });
@@ -254,7 +257,7 @@ async function requireFree(q: Q, playerId: number) {
   throw new GameError('still_fading', 'Your old supercolony scent is still fading. You can join another once it has worn off.');
 }
 
-async function tellMembers(q: Q, worldId: number, supercolonyId: number, title: string, data: object, at: number, except: number[] = []) {
+async function tellMembers(q: Q, worldId: number, supercolonyId: number, title: string, data: DiplomacyReport, at: number, except: number[] = []) {
   for (const id of await memberIds(q, supercolonyId)) {
     if (except.includes(id)) continue;
     await addReport(q, worldId, id, 'diplomacy', title, data, at);
@@ -370,7 +373,7 @@ async function startFade(q: Tx, playerId: number, supercolonyId: number, by: Pla
       await q.query('DELETE FROM supercolony_invites WHERE supercolony_id = $1', [sc.id]);
     }
   }
-  const data = { event: by ? 'removed' : 'left', supercolony: sc.name, with: leaver.username, fadeUntil };
+  const data: DiplomacyReport = { event: by ? 'removed' : 'left', supercolony: sc.name, with: leaver.username, fadeUntil };
   await tellMembers(q, sc.world_id, sc.id, by ? `${by.username} removed ${leaver.username} from ${sc.name}` : `${leaver.username} left ${sc.name}`, data, t, [by?.id ?? 0]);
   await addReport(
     q, sc.world_id, playerId, 'diplomacy',
@@ -402,7 +405,7 @@ onEvent('scent_faded', async (q, ev) => {
   await q.query("UPDATE supercolony_members SET status = 'gone', left_at = $2 WHERE id = $1", [row.id, ev.due_at]);
   const sc = (await q.query('SELECT * FROM supercolonies WHERE id = $1', [row.supercolony_id])).rows[0];
   const p = await getPlayer(q, row.player_id);
-  const data = { event: 'faded', supercolony: sc.name, with: p.username };
+  const data: DiplomacyReport = { event: 'faded', supercolony: sc.name, with: p.username };
   await addReport(q, sc.world_id, p.id, 'diplomacy', `The ${sc.name} scent has faded from your colonies`, data, ev.due_at);
   notify(p.id, { type: 'diplomacy' });
   if (sc.dissolved_at == null) await tellMembers(q, sc.world_id, sc.id, `${p.username}'s colonies no longer smell of ${sc.name}`, data, ev.due_at);

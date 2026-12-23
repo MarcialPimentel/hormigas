@@ -82,7 +82,7 @@ function Army() {
   if (!colony || !state) return null;
   const queued = queuedCounts(colony.unitQueue);
   const out: Record<string, number> = {};
-  for (const m of (state.missions ?? []) as any[]) {
+  for (const m of state.missions ?? []) {
     if (m.originColonyId !== colony.id) continue;
     for (const [id, c] of Object.entries((m.units ?? {}) as Record<string, number>)) out[id] = (out[id] ?? 0) + (c ?? 0);
   }

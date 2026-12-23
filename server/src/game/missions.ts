@@ -35,7 +35,10 @@ import {
   nestTargets,
   coordsKey,
   type CasteId,
+  type IncomingView,
   type MissionType,
+  type MissionView,
+  type NamedMissionView,
   type Coords,
   type Resources,
   type UnitCounts,
@@ -567,7 +570,7 @@ export const ALL_MISSION_TYPES = Object.keys(EVERY_TYPE) as MissionType[];
 
 // ---------- views ----------
 
-export function missionView(m: Mission) {
+export function missionView(m: Mission): MissionView {
   return {
     id: m.id,
     type: m.type,
@@ -600,7 +603,7 @@ export function targetName(type: string, spot: number, here: { name: string; npc
 }
 
 /** missionView for a list, each with its target's name looked up in one query. */
-export async function missionViews(q: Q, missions: Mission[]) {
+export async function missionViews(q: Q, missions: Mission[]): Promise<NamedMissionView[]> {
   if (!missions.length) return [];
   const r = await q.query(
     `SELECT DISTINCT c.region, c.patch, c.spot, c.name, c.npc
@@ -635,7 +638,7 @@ function incomingSize(row: { type: string; units: Record<string, number>; result
 }
 
 /** Hostile or friendly missions heading to the player's colonies (attacker's units hidden unless scouts). */
-export async function incomingMissions(q: Q, playerId: number) {
+export async function incomingMissions(q: Q, playerId: number): Promise<IncomingView[]> {
   const r = await q.query(
     `SELECT m.id, m.type, m.player_id, m.depart_at, m.arrive_at, m.target_colony_id, m.origin_region, m.origin_patch, m.origin_spot, m.units, m.result,
             CASE WHEN m.type = 'swarm' THEN $2 WHEN p.is_npc THEN o.name ELSE p.username END AS username, p.is_npc, p.research AS sender_research,

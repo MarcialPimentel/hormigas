@@ -64,10 +64,12 @@ function Page({ e, s }: { e: JournalEntryDef; s: EntryState }) {
   );
 }
 
+interface JournalView { title: string | null; entries: EntryState[] }
+
 export function Journal() {
   const { state, act, refresh } = useGame();
-  const [data, setData] = useState<{ title: string | null; entries: EntryState[] } | null>(null);
-  const load = () => api.get('/api/journal').then(setData).catch(() => {});
+  const [data, setData] = useState<JournalView | null>(null);
+  const load = () => api.get<JournalView>('/api/journal').then(setData).catch(() => {});
 
   useEffect(() => {
     // opening the journal marks its new pages as seen (they stay marked on this visit)

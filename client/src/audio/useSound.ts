@@ -1,6 +1,7 @@
 // React side of the sound: wakes audio on the first click or key press (browsers require one), pauses it while
 // the tab is hidden, and tells the music what the colony is doing.
 import { useEffect, useState } from 'react';
+import type { ServerState } from '../game';
 import { engine, SOUND_EVENT, type SoundPrefs } from './engine';
 import { music, type MusicMode } from './music';
 
@@ -16,15 +17,15 @@ export function useSoundPrefs(): SoundPrefs {
 }
 
 /** Which song fits the colony right now (docs/sound.md). Holding parties stand still, so they don't count. */
-export function musicFor(state: any): Exclude<MusicMode, 'off'> {
-  const raid = (state?.incoming ?? []).some((i: any) => i.hostile && (i.type === 'raid' || i.type === 'swarm'));
+export function musicFor(state: ServerState | null): Exclude<MusicMode, 'off'> {
+  const raid = (state?.incoming ?? []).some((i) => i.hostile && (i.type === 'raid' || i.type === 'swarm'));
   if (raid) return 'tense';
-  const moving = (state?.missions ?? []).some((m: any) => m.status === 'outbound' || m.status === 'returning');
+  const moving = (state?.missions ?? []).some((m) => m.status === 'outbound' || m.status === 'returning');
   return moving ? 'march' : 'idle';
 }
 
 /** Play the music for this game state (null = not in the game yet: silence). */
-export function useMusic(state: any) {
+export function useMusic(state: ServerState | null) {
   const prefs = useSoundPrefs();
   const mode: MusicMode = !state || !prefs.on || prefs.music <= 0 ? 'off' : musicFor(state);
 

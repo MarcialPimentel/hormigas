@@ -1,26 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CASTES, CHAMBERS, DEFENSES, RESEARCH, RESOURCE_IDS, type Relation } from '@hormigas/shared';
-
-/** "Because of …": why a pact partner's scouts are let be (docs/23-supercolonies.md). */
-const PACT_PHRASE: Record<Relation, string> = { truce: 'your truce', truce_ending: 'your truce (still in its notice)', ally: 'your shared supercolony scent', fading: 'your shared scent (still fading)' };
+import { CASTES, CHAMBERS, DEFENSES, RESEARCH, RESOURCE_IDS, type DiplomacyReport, type JointReport, type NestEventReport, type PartyScoutReport, type ReportRow, type ReportsResponse, type TradeReport, type WildsScoutReport, type WindfallReport } from '@hormigas/shared';
 import { api } from '../api';
 import { useGame } from '../game';
 import { fmtClock, fmtCoords, fmtDuration, fmtFull, fmtHours } from '../format';
-import { RESOURCE_LABEL } from '../describe';
+import { PACT_PHRASE, RESOURCE_LABEL } from '../text';
 import { Empty, Panel, ResDot } from '../components/ui';
 import type { Nav } from '../nav';
 import { BattleReport } from '../components/BattleReport';
 import { ForageOdds } from '../components/ForageOdds';
 import { swarmMakeUp } from '../components/SwarmIntel';
-
-interface Report {
-  id: number;
-  type: string;
-  title: string;
-  data: any;
-  createdAt: number;
-  read: boolean;
-}
 
 const NAME = (id: string): string =>
   (CASTES as any)[id]?.name ?? (DEFENSES as any)[id]?.name ?? (CHAMBERS as any)[id]?.name ?? (RESEARCH as any)[id]?.name ?? id;
@@ -55,12 +43,13 @@ export function ResLine({ r, hideZero }: { r?: Record<string, number>; hideZero?
 }
 
 /** Something small that happened in one of your colonies. Older reports only saved the colony's id. */
-function NestEventReport({ d }: { d: any }) {
+function NestEventBody({ d }: { d: NestEventReport }) {
   const { state } = useGame();
   const known = state?.colonies.find((c) => c.id === d.colonyId);
   const name = d.colony ?? known?.name;
   const coords = d.coords ?? known?.coords;
-  const gifted = d.found && RESOURCE_IDS.some((k) => d.found[k] > 0);
+  const found = d.found;
+  const gifted = found && RESOURCE_IDS.some((k) => found[k] > 0);
   return (
     <div className="report-body">
       {name && (
@@ -81,7 +70,7 @@ function NestEventReport({ d }: { d: any }) {
 }
 
 /** A Scout's survey of a patch's wilds. */
-function WildsReport({ d }: { d: any }) {
+function WildsReport({ d }: { d: WildsScoutReport }) {
   const { state } = useGame();
   const luck = state?.player.research.foraging_instinct ?? 0;
   return (
@@ -102,7 +91,7 @@ function WildsReport({ d }: { d: any }) {
 }
 
 /** Windfalls (docs/25-windfalls.md): one dropped nearby, your ants took one, or one ran out. */
-function WindfallReport({ d, go }: { d: any; go?: Nav }) {
+function WindfallBody({ d, go }: { d: WindfallReport; go?: Nav }) {
   const { now } = useGame();
   const show = go && d.coords ? () => go('missions', { view: { region: d.coords.region, patch: d.coords.patch } }) : undefined;
   const mapButton = show && (
@@ -151,7 +140,7 @@ function WindfallReport({ d, go }: { d: any; go?: Nav }) {
 }
 
 /** Scouts sent out to meet a raid or an army-ant swarm heading your way (docs/20-swarms.md § Scouting an incoming raid). */
-function SwarmScoutReport({ d }: { d: any }) {
+function SwarmScoutReport({ d }: { d: PartyScoutReport }) {
   const swarm = !!d.swarm;
   const s = d.swarm ?? d.party;
   const what = swarm ? 'swarm' : 'raid';
@@ -181,12 +170,12 @@ function SwarmScoutReport({ d }: { d: any }) {
 }
 
 /** Trade trails (docs/23-supercolonies.md § Trade trails): opened, turned back or closed, for the sender or the host. */
-function TradeReport({ d }: { d: any }) {
-  // how often, at this world's speed (older reports only kept the hours at speed 1)
-  const every = d.everyMs ? fmtDuration(d.everyMs) : `${d.everyHours} hours`;
-  const days = d.everyMs ? fmtDuration(d.everyMs * d.deliveries) : `${(d.deliveries * d.everyHours) / 24} days`;
-  const kind = d.kind === 'own' ? 'between your colonies' : d.kind === 'ally' ? 'with a supercolony mate' : 'under your truce';
+function TradeBody({ d }: { d: TradeReport }) {
   if (d.turnedBack) return <p className="report-body">Your caravan turned back from {d.colony ?? 'the trail'}: {d.why} It is walking home.</p>;
+  // how often, at this world's speed (older reports only kept the hours at speed 1)
+  const every = d.opened ? (d.everyMs ? fmtDuration(d.everyMs) : `${d.everyHours} hours`) : '';
+  const days = d.opened ? (d.everyMs ? fmtDuration(d.everyMs * d.deliveries) : `${(d.deliveries * d.everyHours) / 24} days`) : '';
+  const kind = d.kind === 'own' ? 'between your colonies' : d.kind === 'ally' ? 'with a supercolony mate' : 'under your truce';
   if (d.opened && d.host)
     return (
       <div className="report-body">
@@ -224,7 +213,7 @@ function TradeReport({ d }: { d: any }) {
 }
 
 /** Joint raid news (docs/23-supercolonies.md § Joint raids): one opened, called off by its opener, or called off at landing. */
-function JointReport({ d, go }: { d: any; go?: Nav }) {
+function JointBody({ d, go }: { d: JointReport; go?: Nav }) {
   if (d.opened)
     return (
       <div className="report-body">
@@ -250,9 +239,9 @@ function JointReport({ d, go }: { d: any; go?: Nav }) {
   return <p className="report-body">The joint raid on {d.colony} was called off before it landed. Your army is walking home{d.returnAt ? `, back at ${fmtClock(d.returnAt)}` : ''}.</p>;
 }
 
-function ReportBody({ r, go }: { r: Report; go?: Nav }) {
-  const d = r.data;
-  switch (r.type) {
+function ReportBody({ r, go }: { r: ReportRow; go?: Nav }) {
+  const { type, data: d } = r;
+  switch (type) {
     case 'scout':
       if (d.wilds) return <WildsReport d={d} />;
       if (d.swarm || d.party) return <SwarmScoutReport d={d} />;
@@ -281,7 +270,7 @@ function ReportBody({ r, go }: { r: Report; go?: Nav }) {
               <>{d.colony} ({fmtCoords(d.coords)}), owned by {d.owner}.{' '}</>
             )}
             {d.caught ? <strong className="warn">Your scouts were caught after reporting back what they saw.</strong> : null}
-            {d.pact ? <span className="muted">Because of {PACT_PHRASE[d.pact as Relation]}, they let your scouts go home safely, and they know you looked.</span> : null}
+            {d.pact ? <span className="muted">Because of {PACT_PHRASE[d.pact]}, they let your scouts go home safely, and they know you looked.</span> : null}
           </p>
           {d.raidArrivesAt ? (
             <p className="warn small">Your raid hadn't arrived yet when your scouts looked (it lands at {fmtClock(d.raidArrivesAt)}). Scouts are faster than soldiers, so this is the colony before the fight.</p>
@@ -319,7 +308,7 @@ function ReportBody({ r, go }: { r: Report; go?: Nav }) {
       return (
         <p className="report-body">
           {d.scouts} {d.scouts === 1 ? 'scout' : 'scouts'} from {d.from} ({fmtCoords(d.origin)}) {d.caught ? 'were caught and killed near' : 'looked over'} {d.colony}.
-          {d.pact ? ` Because of ${PACT_PHRASE[d.pact as Relation]}, your ants let them look and go home.` : ''}
+          {d.pact ? ` Because of ${PACT_PHRASE[d.pact]}, your ants let them look and go home.` : ''}
         </p>
       );
     case 'transport':
@@ -354,7 +343,7 @@ function ReportBody({ r, go }: { r: Report; go?: Nav }) {
         </div>
       );
     case 'battle':
-      return <BattleReport data={d} onReplay={go && d.rounds?.length && d.target ? () => go('missions', { view: { region: d.target.region, patch: d.target.patch }, replay: d }) : undefined} />;
+      return <BattleReport data={d} onReplay={go && !d.turnedBack && d.rounds?.length && d.target ? () => go('missions', { view: { region: d.target.region, patch: d.target.patch }, replay: d }) : undefined} />;
     case 'herd':
       return d.turnedBack ? (
         <p className="report-body">Your tenders turned back from {d.herd} ({fmtCoords(d.coords)}): {d.why} They are walking home.</p>
@@ -370,11 +359,11 @@ function ReportBody({ r, go }: { r: Report; go?: Nav }) {
         </div>
       );
     case 'windfall':
-      return <WindfallReport d={d} go={go} />;
+      return <WindfallBody d={d} go={go} />;
     case 'trade':
-      return <TradeReport d={d} />;
+      return <TradeBody d={d} />;
     case 'joint':
-      return <JointReport d={d} go={go} />;
+      return <JointBody d={d} go={go} />;
     case 'hold':
       return (
         <div className="report-body">
@@ -423,7 +412,7 @@ function ReportBody({ r, go }: { r: Report; go?: Nav }) {
         </div>
       );
     case 'nest_event':
-      return <NestEventReport d={d} />;
+      return <NestEventBody d={d} />;
     default:
       return <pre className="report-body small">{JSON.stringify(d, null, 2)}</pre>;
   }
@@ -431,15 +420,15 @@ function ReportBody({ r, go }: { r: Report; go?: Nav }) {
 
 export function Reports({ go }: { go?: Nav }) {
   const { refresh } = useGame();
-  const [reports, setReports] = useState<Report[] | null>(null);
+  const [reports, setReports] = useState<ReportRow[] | null>(null);
   const [open, setOpen] = useState<number | null>(null);
 
-  const load = useCallback(() => api.get('/api/reports').then((r) => setReports(r.reports)), []);
+  const load = useCallback(() => api.get<ReportsResponse>('/api/reports').then((r) => setReports(r.reports)), []);
   useEffect(() => {
     load();
   }, [load]);
 
-  async function openReport(r: Report) {
+  async function openReport(r: ReportRow) {
     setOpen(open === r.id ? null : r.id);
     if (!r.read) {
       await api.post('/api/reports/read', { ids: [r.id] });
@@ -494,7 +483,7 @@ export function Reports({ go }: { go?: Nav }) {
 }
 
 /** One line explaining a truce or supercolony report (docs/23-supercolonies.md). */
-function diplomacyText(d: any): string {
+function diplomacyText(d: DiplomacyReport): string {
   const until = (t?: number) => (t ? fmtClock(t) : 'then');
   switch (d.event) {
     case 'truce_offered': return `${d.with} offers a truce: neither of you raids the other. Answer it on the Allies screen.`;

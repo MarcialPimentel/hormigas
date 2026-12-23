@@ -14,7 +14,7 @@
 
 ## Core principles
 1. **Server is the authority.** The client never decides outcomes; it only displays and requests.
-2. **Shared rules package.** All formulas (costs, production, travel, combat) live in `/shared` and read `docs/data/*.json`. Client uses them for instant previews; server uses them for truth. That includes the rules for what is allowed: mission types and their fixed rules (`shared/src/missions.ts`: cargo, wilds, slot pool, which units may go, speed steps, return times) and why a chamber, research or brood order is blocked (`shared/src/blockers.ts`). The server refuses with a blocker's `message`; the client greys out the button with its `short` text, so the two can't drift apart.
+2. **Shared rules package.** All formulas (costs, production, travel, combat) live in `/shared` and read `docs/data/*.json`. Client uses them for instant previews; server uses them for truth. That includes the rules for what is allowed: mission types and their fixed rules (`shared/src/missions.ts`: cargo, wilds, slot pool, which units may go, speed steps, return times) and why a chamber, research or brood order is blocked (`shared/src/blockers.ts`). The server refuses with a blocker's `message`; the client greys out the button with its `short` text, so the two can't drift apart. The shapes the server sends (the state, missions, reports, live pushes) are typed once in `shared/src/api.ts`: the server's routes return those types and the client reads them, so a changed field fails the type-check on both sides. Player-facing wording that quotes numbers is in `client/src/text.ts`, which reads the numbers from the same data.
 3. **Compute, don't tick.** No per-second simulation of colonies.
 4. **Event-driven.** Everything with a duration is a scheduled event.
 

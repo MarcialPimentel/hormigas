@@ -3,7 +3,7 @@ import { CHAMBERS, RESEARCH, RESOURCE_IDS, type ChamberId, type ResearchId } fro
 import { useGame } from '../game';
 import type { AwayReport } from '../away';
 import { fmtAgo, fmtFull } from '../format';
-import { RESOURCE_LABEL } from '../describe';
+import { RESOURCE_LABEL } from '../text';
 import { Panel, ResDot } from './ui';
 
 const GROUP: Record<string, string> = {

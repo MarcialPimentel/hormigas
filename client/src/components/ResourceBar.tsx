@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { RESOURCE_IDS, productionPerHour, storageCapacity, workforce, protectedAmount, type ResourceId } from '@hormigas/shared';
 import { useGame } from '../game';
 import { fmtFull, fmtNum } from '../format';
-import { RESOURCE_LABEL } from '../describe';
+import { RESOURCE_LABEL } from '../text';
 import { ResDot } from './ui';
 
 interface Pop {

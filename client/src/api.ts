@@ -17,8 +17,9 @@ async function call<T>(method: string, url: string, body?: unknown): Promise<T> 
   return json as T;
 }
 
+/** `T` is what the route answers with; the shapes both sides share are in shared/src/api.ts. */
 export const api = {
-  get: <T = any>(url: string) => call<T>('GET', url),
-  post: <T = any>(url: string, body: unknown = {}) => call<T>('POST', url, body),
-  patch: <T = any>(url: string, body: unknown = {}) => call<T>('PATCH', url, body),
+  get: <T = unknown>(url: string) => call<T>('GET', url),
+  post: <T = unknown>(url: string, body: unknown = {}) => call<T>('POST', url, body),
+  patch: <T = unknown>(url: string, body: unknown = {}) => call<T>('PATCH', url, body),
 };

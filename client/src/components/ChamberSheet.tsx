@@ -5,7 +5,8 @@ import { CHAMBERS, protectedAmount, storageCapacity, type ChamberId, type Resour
 import { api } from '../api';
 import { useGame } from '../game';
 import { fmtDuration, fmtFull } from '../format';
-import { CHAMBER_BLURB, RESOURCE_LABEL, chamberEffect } from '../describe';
+import { chamberEffect } from '../describe';
+import { CHAMBER_BLURB, RESOURCE_LABEL } from '../text';
 import { chamberPlan, plannedDigs } from '../chamberPlan';
 import { Cost } from './ui';
 

@@ -2,8 +2,7 @@ import { CHAMBERS, RESEARCH, plannedLevel, queueEndsAt, type ChamberId, type Res
 import { useGame } from '../game';
 import { Countdown, Empty, Trip } from './ui';
 import { fmtCoords } from '../format';
-import { incomingName, pactNote } from '../incoming';
-import { SWARM_ADVICE } from './SwarmIntel';
+import { INCOMING_ADVICE, incomingHeadline, incomingName, pactNote } from '../incoming';
 import { MISSION_LABEL, type MissionType } from '../nav';
 import type { ReactNode } from 'react';
 
@@ -95,9 +94,9 @@ export function ActivityList({ go, trips = true, quiet = false }: { go: (screen:
     const out = m.status === 'outbound';
     items.push({
       key: `m${m.id}`,
-      trip: <Trip departAt={m.departAt} arriveAt={m.arriveAt} returnAt={m.returnAt} status={m.status} cargo={m.cargo} />,
+      trip: <Trip departAt={m.departAt} arriveAt={m.arriveAt} returnAt={m.returnAt ?? undefined} status={m.status} cargo={m.cargo} />,
       startAt: out ? m.departAt : m.arriveAt,
-      endAt: out ? m.arriveAt : m.returnAt,
+      endAt: out ? m.arriveAt : m.returnAt!,
       label: (
         <>
           {MISSION_LABEL[m.type as MissionType] ?? m.type} {out ? 'arriving at' : 'returning from'} <strong>{m.targetName ?? fmtCoords(m.target)}</strong>
@@ -115,18 +114,18 @@ export function ActivityList({ go, trips = true, quiet = false }: { go: (screen:
         <>
           {i.type === 'swarm' ? (
             <>
-              <strong>Army ant swarm incoming</strong> out of the wilds{i.scouted ? ` — ${i.sizeName ? `${i.sizeName.toLowerCase()}, ` : ''}${i.unitCount.toLocaleString()} ants` : ''}
-              <span className="muted small"> {SWARM_ADVICE}</span>
+              <strong>{incomingHeadline(i)}</strong> out of the wilds{i.scouted ? ` — ${i.sizeName ? `${i.sizeName.toLowerCase()}, ` : ''}${i.unitCount.toLocaleString()} ants` : ''}
+              <span className="muted small"> {INCOMING_ADVICE.swarm}</span>
             </>
           ) : (
             <>
-              <strong>{i.type === 'claim' && i.wild ? 'Wild ants coming' : i.type === 'raid' || i.type === 'claim' ? 'Raid incoming' : 'Enemy scouts incoming'}</strong>{i.windfall ? ` on your windfall (${fmtCoords(i.herd)})` : i.herd ? ` on your aphid herd (${fmtCoords(i.herd)})` : ''} from {i.from} ({fmtCoords(i.origin)}){(i.type === 'raid' || i.type === 'claim') && i.scouted !== false ? ` — ${i.unitCount.toLocaleString()} ants` : ''}
-              {i.windfall && i.type !== 'scout' && <span className="muted small"> They're coming to fight your ants for it. Send more soldiers, or call your ants home with a load before they land.</span>}
-              {i.herd && !i.windfall && i.type === 'raid' && <span className="muted small"> They're after your tenders and the honeydew. Send more soldiers to tend it, or call your tenders home before they land.</span>}
+              <strong>{incomingHeadline(i)}</strong>{i.windfall ? ` on your windfall (${fmtCoords(i.herd!)})` : i.herd ? ` on your aphid herd (${fmtCoords(i.herd)})` : ''} from {i.from} ({fmtCoords(i.origin)}){(i.type === 'raid' || i.type === 'claim') && i.scouted !== false ? ` — ${i.unitCount.toLocaleString()} ants` : ''}
+              {i.windfall && i.type !== 'scout' && <span className="muted small"> {INCOMING_ADVICE.windfall.line}</span>}
+              {i.herd && !i.windfall && i.type === 'raid' && <span className="muted small"> {INCOMING_ADVICE.herd}</span>}
             </>
           )}
           {i.wild && i.type === 'raid' && (
-            <span className="muted small"> Wild ants. Keep soldiers at home to fight them off, or send your army away until they've gone.</span>
+            <span className="muted small"> {INCOMING_ADVICE.wild.line}</span>
           )}
         </>
       ) : (

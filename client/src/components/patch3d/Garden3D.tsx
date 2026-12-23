@@ -6,7 +6,7 @@ import { WORLD } from '@hormigas/shared';
 import { api } from '../../api';
 import { useGame } from '../../game';
 import { useMotion } from '../../motion';
-import { createGardenScene, type GardenScene } from './garden';
+import { createGardenScene, type GardenPatch, type GardenScene } from './garden';
 
 export function Garden3D({ region, patch, onPick, onFail, onBack, onGrid, inset }: {
   region: number;
@@ -39,7 +39,7 @@ export function Garden3D({ region, patch, onPick, onFail, onBack, onGrid, inset 
         s.setCurrent(region, patch);
         // every region's patches: where colonies live, never who or how strong
         for (let r = 1; r <= WORLD.regions; r++)
-          api.get(`/api/map/region?region=${r}`).then((x) => !dead && s.setRegion(r, x.patches)).catch(() => {});
+          api.get<{ patches: GardenPatch[] }>(`/api/map/region?region=${r}`).then((x) => !dead && s.setRegion(r, x.patches)).catch(() => {});
       })
       .catch(() => !dead && onFail());
     return () => {

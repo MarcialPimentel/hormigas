@@ -7,7 +7,7 @@
 // Travel times don't change: the hexes are only how patches are drawn (docs/11-world.md, Coordinates).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { WILDS_SPOT, WORLD } from '@hormigas/shared';
+import { WILDS_SPOT, WORLD, type BattleReportData } from '@hormigas/shared';
 import propsUrl from './props.json?url';
 import { CHITIN, antUniforms, createAnts, type Ants } from '../nest3d/ants3d';
 import { colonyMoundHeights, createColonyMounds, createGrasshoppers, createLizards, createPicnics, createSpiderDens, createTermiteMounds } from '../three/toonModel';
@@ -47,7 +47,7 @@ export interface YardScene {
   flyTo(at: { region: number; patch: number; spot?: number }, rung: Rung): void;
   wholeYard(): void;
   /** act a battle report out where it was fought; false if the report has nothing to show (no rounds) */
-  playBattle(report: unknown): boolean;
+  playBattle(report: BattleReportData): boolean;
   stopBattle(): void;
   setReduced(r: boolean): void;
   dispose(): void;
@@ -879,7 +879,7 @@ export async function createYardScene(host: HTMLElement, labels: HTMLElement, da
     if (!st) return;
     const want = new Map<string, Omit<Column, 'path' | 'len' | 'thread' | 'rib' | 'el'> & { label: string }>();
     const home = new Map((st.colonies ?? []).map((c) => [c.id, c.coords]));
-    for (const m of (st.missions ?? []) as any[]) {
+    for (const m of st.missions ?? []) {
       if (!m.origin || !m.target) continue;
       const soldiers = ['raid', 'hold', 'tend', 'claim'].includes(m.type);
       // a trade caravan keeping its trail open walks to and fro along it, carrying goods home (docs/23-supercolonies.md)
@@ -895,7 +895,7 @@ export async function createYardScene(host: HTMLElement, labels: HTMLElement, da
         trading,
       });
     }
-    for (const i of (st.incoming ?? []) as any[]) {
+    for (const i of st.incoming ?? []) {
       const target = i.herd ?? home.get(i.targetColonyId);
       if (!i.origin || !target) continue;
       const swarm = i.type === 'swarm';
@@ -958,7 +958,7 @@ export async function createYardScene(host: HTMLElement, labels: HTMLElement, da
   dust.frustumCulled = false;
   world.add(dust);
 
-  function playBattle(report: unknown) {
+  function playBattle(report: BattleReportData) {
     const plan = planBattle(report);
     if (!plan) return false;
     const at = spotAt(plan.target);

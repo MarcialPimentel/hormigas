@@ -1,7 +1,7 @@
 // Scouting an incoming raid (docs/20-swarms.md § Scouting an incoming raid). Scouts sent at a place of yours that a
 // raid, a claim or an army-ant swarm is heading for go out to meet that party. Each one slips past on its own; if any
 // get back, the party is scouted: its real size and make-up show on its card, with live odds. The rest are killed.
-import { SWARM, blocksRaids, coordsKey, createRng, isHeldState, lvl, randomSeed, rollSwarmScouts, swarmSize } from '@hormigas/shared';
+import { SWARM, blocksRaids, coordsKey, createRng, isHeldState, lvl, randomSeed, rollSwarmScouts, swarmSize, type MetParty, type MissionType } from '@hormigas/shared';
 import type { Q, Tx } from '../db';
 import { getPlayer, type Colony } from '../colony';
 import { addReport } from './reports';
@@ -11,7 +11,7 @@ import { SCOUTABLE_INCOMING, type ArrivalOutcome, type Mission } from './mission
 
 export interface IncomingParty {
   id: number;
-  type: string;
+  type: MissionType;
   units: Record<string, number>;
   arriveAt: number;
   /** who sent it, as the target sees it */
@@ -58,11 +58,11 @@ export async function scoutIncoming(q: Tx, m: Mission, place: Colony, partyId: n
   const party = await incomingParty(q, place.id, m.playerId, partyId);
   const swarm = party ? party.type === 'swarm' : partyId == null;
   // reports keep `swarm` for swarms (older reports read it) and use `party` for raids and claims
-  const key = swarm ? 'swarm' : 'party';
+  const met = (p: MetParty) => (swarm ? { swarm: p } : { party: p });
   const where = { colony: place.name, colonyId: place.id, coords: { region: place.region, patch: place.patch, spot: place.spot } };
   if (!party || party.arriveAt <= at) {
     m.result = { swarm, meet: partyId ?? null, gone: true };
-    await addReport(q, m.worldId, m.playerId, 'scout', `Your scouts found no ${swarm ? 'swarm' : 'raid'} near ${place.name}`, { [key]: { ...where, gone: true }, scouts, back: scouts, lost: 0 }, at);
+    await addReport(q, m.worldId, m.playerId, 'scout', `Your scouts found no ${swarm ? 'swarm' : 'raid'} near ${place.name}`, { ...met({ ...where, gone: true }), scouts, back: scouts, lost: 0 }, at);
     return { home: true };
   }
   const player = await getPlayer(q, m.playerId);
@@ -78,10 +78,10 @@ export async function scoutIncoming(q: Tx, m: Mission, place: Colony, partyId: n
   await addReport(
     q, m.worldId, m.playerId, 'scout', title,
     {
-      [key]: {
+      ...met({
         ...where, arriveAt: party.arriveAt, ...(swarm ? {} : { from: party.from, kind: party.type, held: !!place.npc }),
         ...(back > 0 ? { units: party.units, ...(party.size ? { size: party.size.id, sizeName: party.size.name, sizeBlurb: party.size.blurb } : {}) } : {}),
-      },
+      }),
       scouts, back, lost, key: coordsKey(where.coords),
     },
     at,

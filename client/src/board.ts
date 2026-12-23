@@ -50,7 +50,7 @@ export function useBoard(enabled: boolean): { board: Board | null; reload: () =>
     }
     let live = true;
     api
-      .get('/api/board')
+      .get<Board>('/api/board')
       .then((r) => live && setBoard(r))
       .catch(() => live && setBoard(null));
     return () => {

@@ -14,7 +14,7 @@ import {
 import { api } from '../api';
 import { useGame } from '../game';
 import { fmtClock, fmtCoords, fmtDuration, fmtFull } from '../format';
-import { RESOURCE_LABEL } from '../describe';
+import { RESOURCE_LABEL } from '../text';
 import { Panel, ResDot } from '../components/ui';
 import { ActivityList } from '../components/Activity';
 import { QuestCard } from '../components/QuestCard';
