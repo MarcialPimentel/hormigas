@@ -11,7 +11,7 @@ Marz (the repo owner) designs and playtests; he doesn't write code. Agents write
 ## Workflow
 
 - Work on a branch, never on `main` (it is production). Open a PR with a plain-language summary and **playtest steps**.
-- Marz playtests and says "merge #N": merge only that PR. Never push to `main` directly.
+- Merge on Marz's "merge #N", or a Studio Head proxy merge that passes every check in `_runs/README.md` in the GameDev folder; merge only that PR. Marz playtests once it's live. Never push to `main` directly.
 - Add each build to [`CHANGELOG.md`](CHANGELOG.md) and update the roadmap's build status (`docs/15-roadmap.md`).
 
 ## Stack and layout
