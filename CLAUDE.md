@@ -76,7 +76,7 @@ A new combat *mechanic* (like the Soil Wall's shield or the Narrow Tunnel's chok
 
 ## Ship and build notes
 
-_Read by the `ship`, `next-build` and `prod-run` skills, which keep no per-game notes of their own. Keep this section current when the deploy or build process changes._
+_Read by the `deploy`, `next-build` and `prod-run` skills, which keep no per-game notes of their own. Keep this section current when the deploy or build process changes._
 
 ### Shipping (merge, deploy, live check)
 
