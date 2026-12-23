@@ -2,7 +2,8 @@ import { CHAMBERS, spaceMax, spaceUsed, type ChamberId } from '@hormigas/shared'
 import { api } from '../api';
 import { useGame } from '../game';
 import { fmtDuration } from '../format';
-import { CHAMBER_BLURB, chamberEffect } from '../describe';
+import { chamberEffect } from '../describe';
+import { CHAMBER_BLURB } from '../text';
 import { chamberPlan, plannedDigs } from '../chamberPlan';
 import { Cost, Countdown, Panel, Pic } from '../components/ui';
 

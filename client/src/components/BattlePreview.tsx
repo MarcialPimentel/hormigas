@@ -1,19 +1,19 @@
 // In-game battle preview: runs the same combat code as the server against your latest scout report.
 import { useEffect, useMemo, useState } from 'react';
-import { counterHintText, counterHints, groundDefensePct, groupCargo, presentUnits, previewBattle, terrainForSpot, type Coords, type UnitCounts } from '@hormigas/shared';
+import { counterHintText, counterHints, groundDefensePct, groupCargo, presentUnits, previewBattle, terrainForSpot, type Coords, type Intel, type IntelResponse, type UnitCounts } from '@hormigas/shared';
 import { api } from '../api';
 import { useGame } from '../game';
 import { fmtDuration, fmtNum } from '../format';
 
 /** Your latest scout report on a spot (undefined while loading, null when there's none). */
-export function useIntel(target: Coords): any {
-  const [intel, setIntel] = useState<any>(undefined);
+export function useIntel(target: Coords): Intel | null | undefined {
+  const [intel, setIntel] = useState<Intel | null | undefined>(undefined);
   useEffect(() => {
     let live = true;
     setIntel(undefined);
     const t = setTimeout(() => {
       api
-        .get(`/api/intel?region=${target.region}&patch=${target.patch}&spot=${target.spot}`)
+        .get<IntelResponse>(`/api/intel?region=${target.region}&patch=${target.patch}&spot=${target.spot}`)
         .then((r) => live && setIntel(r.intel))
         .catch(() => live && setIntel(null));
     }, 250);

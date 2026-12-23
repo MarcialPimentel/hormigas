@@ -17,23 +17,7 @@ import {
   type TerrainId,
 } from '@hormigas/shared';
 import { fmtNum } from './format';
-
-export const RESOURCE_LABEL = { foliage: 'Foliage', protein: 'Protein', nectar: 'Nectar' } as const;
-
-export const CHAMBER_BLURB: Record<ChamberId, string> = {
-  queen_chamber: 'Heart of the colony. Each level unlocks new chambers.',
-  leaf_garden: 'Workers cut and mulch leaves into Foliage.',
-  hunting_grounds: 'Hunting parties bring back Protein from small prey.',
-  nursery: 'Raises the workforce that keeps the colony running.',
-  granary: 'Stores Foliage.',
-  larder: 'Stores Protein.',
-  brood_hall: 'Raises castes and builds defenses. Bigger halls work faster.',
-  pheromone_chamber: 'Where the colony develops new instincts (research).',
-  aphid_pasture: 'Herded aphids give honeydew: Nectar.',
-  nectar_cellar: 'Stores Nectar.',
-  excavation_works: 'Diggers that speed up all chamber construction.',
-  honeypot_gallery: 'Honeypot ants hold food in their bodies, safe from raiders.',
-};
+import { RESOURCE_LABEL } from './text';
 
 /**
  * What a chamber provides at `level` (level 0 = nothing), in this colony: with its terrain, the player's research

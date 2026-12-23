@@ -6,6 +6,7 @@ import { useGame } from '../game';
 import { fmtClock, fmtCoords, fmtDuration, fmtFull, fmtNum, fmtSpan } from '../format';
 import { Countdown, Empty, Panel } from '../components/ui';
 import type { Nav } from '../nav';
+import { SUPERCOLONY_NEEDS } from '../text';
 import { useBoard, type BoardPost } from '../board';
 
 interface Member {
@@ -273,7 +274,7 @@ function FoundPanel({ canFound, onFound, goResearch }: { canFound: boolean; onFo
       ) : (
         <>
           <p className="small">
-            Founding or joining a supercolony needs the <strong>Supercolony</strong> research (Nest branch). It opens with a Pheromone Chamber at level 3, Nuptial Flight 1 and Colony Mind 1:
+            Founding or joining a supercolony needs the <strong>Supercolony</strong> research (Nest branch). It opens with {SUPERCOLONY_NEEDS}:
             about when you're ready for a second colony. Truces need nothing but having met.
           </p>
           <button className="btn ghost small" onClick={goResearch}>Open research</button>

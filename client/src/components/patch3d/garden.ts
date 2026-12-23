@@ -274,7 +274,7 @@ export async function createGardenScene(
   function drawFlights(d: GardenData) {
     const st = d.state;
     const homes = new Map((st?.colonies ?? []).map((c) => [c.id, c.coords]));
-    const flights = ((st?.missions ?? []) as any[]).filter((m) => m.type === 'colonize' && m.status === 'outbound' && homes.has(m.originColonyId));
+    const flights = (st?.missions ?? []).filter((m) => m.type === 'colonize' && m.status === 'outbound' && homes.has(m.originColonyId));
     const key = flights.map((m) => m.id).join(',');
     if (key !== flightsKey) {
       flightsKey = key;

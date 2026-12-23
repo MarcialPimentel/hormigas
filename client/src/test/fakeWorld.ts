@@ -1,7 +1,7 @@
 // The test scene's made-up world (docs/test-bed.md): two colonies of yours, a rival, and one of every wild thing,
 // with parties sent and timed on a clock the test scene owns. Nothing here talks to the server. It only builds the
 // same state shapes the server sends, so the real Whole Yard and 3D Patch scenes draw it with their own code.
-import { MISSION_TYPES, WILDS_SPOT, type MissionType } from '@hormigas/shared';
+import { MISSION_TYPES, WILDS_SPOT, type BattleReportData, type IncomingView, type MissionType, type NamedMissionView, type RoundSummary } from '@hormigas/shared';
 import type { ServerState } from '../game';
 import type { Spot } from '../components/Patch';
 
@@ -126,24 +126,25 @@ export function statusOf(p: Party, now: number): 'outbound' | 'holding' | 'retur
 }
 
 /** A party as the server's state lists it: a mission of yours, or a party coming at you. */
-function missionRow(p: Party, now: number) {
+function missionRow(p: Party, now: number): NamedMissionView {
   const status = statusOf(p, now);
   const oneWay = !!MISSION_TYPES[p.order.type as MissionType]?.oneWay;
   const back = status === 'returning';
   return {
-    id: p.id, type: p.order.type, status, origin: p.from, target: PLACES[p.order.to], originColonyId: p.originColonyId,
+    id: p.id, type: p.order.type as MissionType, status, origin: p.from, target: PLACES[p.order.to], originColonyId: p.originColonyId,
+    targetColonyId: null, targetName: '', speedPct: 100, retreatPct: 0, fuel: 0,
     units: unitsFor(p.order, p.size),
-    cargo: back ? scaled(p.order.back, p.size) : p.order.type === 'transport' && !back ? { foliage: p.size * 10 } : {},
+    cargo: { foliage: 0, protein: 0, nectar: 0, ...(back ? scaled(p.order.back, p.size) : p.order.type === 'transport' ? { foliage: p.size * 10 } : {}) },
     departAt: p.departAt,
     // a one-way party's walk home is timed from when it leaves the target, like the server's comeHome
     arriveAt: oneWay && back ? p.leaveAt : p.arriveAt,
     returnAt: oneWay && !back ? null : p.returnAt,
     // a trade caravan's trail: when it runs out, and a made-up running total
-    ...(p.order.joint ? { jointRaidId: 1 } : {}),
-    ...(p.order.type === 'trade' && status === 'holding' ? { result: { trading: true, endsAt: p.leaveAt, delivered: { foliage: p.size * 40, protein: 0, nectar: 0 } } } : {}),
+    jointRaidId: p.order.joint ? 1 : null,
+    result: p.order.type === 'trade' && status === 'holding' ? { trading: true, endsAt: p.leaveAt, delivered: { foliage: p.size * 40, protein: 0, nectar: 0 } } : null,
   };
 }
-function incomingRow(p: Party) {
+function incomingRow(p: Party): IncomingView {
   const t = p.order.type;
   const target = PLACES[p.order.to];
   return {
@@ -152,7 +153,7 @@ function incomingRow(p: Party) {
     departAt: p.departAt, arriveAt: p.arriveAt, unitCount: t === 'swarm_in' ? p.size * 4 : p.size, scouted: p.scouted,
     from: t === 'swarm_in' ? 'the wilds' : t === 'claim_in' ? 'Wild nest' : 'Rival',
     // aimed at your ants holding a windfall, not at a colony
-    ...(t === 'claim_in' ? { wild: true, herd: target, windfall: true } : {}),
+    wild: t === 'claim_in', herd: t === 'claim_in' ? target : null, windfall: t === 'claim_in', pact: null,
   };
 }
 
@@ -170,6 +171,10 @@ export function stateAt(parties: Party[], now: number): ServerState {
     colony: { ...COLONIES[0], units: {}, chambers: {}, resources: { foliage: 0, protein: 0, nectar: 0 } } as unknown as ServerState['colony'],
     missions: live.filter((p) => !incoming(p)).map((p) => missionRow(p, now)),
     incoming: live.filter(incoming).map(incomingRow),
+    quests: { finished: true, claimed: 0, total: 0, quest: null },
+    needs: { day: 0, endsAt: 0, needs: [], reward: { foliage: 0, protein: 0, nectar: 0 }, canReroll: false, yesterday: null },
+    journal: { title: null, fresh: 0 },
+    unreadReports: 0,
   };
 }
 
@@ -230,20 +235,21 @@ export const REGION_PATCHES = [
 ];
 
 /** A battle report for the replay button: the shape planBattle reads. */
-export function fakeBattle(target: Coords, origin: Coords, size: number, seed: number) {
+export function fakeBattle(target: Coords, origin: Coords, size: number, seed: number): BattleReportData {
   let s = seed >>> 0 || 1;
   const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
   const a0 = size, d0 = Math.round(size * (0.6 + rnd() * 0.8));
-  const rounds: { attackerRemaining: number; defenderRemaining: number }[] = [];
+  const rounds: RoundSummary[] = [];
   let a = a0, d = d0;
   for (let r = 0; r < 5 && a > 0 && d > 0; r++) {
     a = Math.max(0, Math.round(a - d * (0.15 + rnd() * 0.2)));
     d = Math.max(0, Math.round(d - a0 * (0.15 + rnd() * 0.25)));
-    rounds.push({ attackerRemaining: a, defenderRemaining: d });
+    rounds.push({ round: r + 1, attackerShots: 0, defenderShots: 0, attackerDamage: 0, defenderDamage: 0, attackerRemaining: a, defenderRemaining: d });
   }
   return {
     perspective: 'attacker', target, rounds, winner: d === 0 ? 'attacker' : a === 0 ? 'defender' : 'draw',
-    attacker: { name: 'tester', origin, units: { minor_soldier: Math.round(a0 * 0.7), worker: Math.round(a0 * 0.3) } },
-    defender: { name: 'Wild nest', wild: true, units: { worker: Math.round(d0 * 0.5), minor_soldier: Math.round(d0 * 0.5) } },
+    attacker: { name: 'tester', origin, units: { minor_soldier: Math.round(a0 * 0.7), worker: Math.round(a0 * 0.3) }, lost: {}, bonuses: {} },
+    defender: { name: 'Wild nest', wild: true, colony: 'Wild nest', units: { worker: Math.round(d0 * 0.5), minor_soldier: Math.round(d0 * 0.5) }, defenses: {}, lost: {}, defensesDestroyed: {}, bonuses: {} },
+    loot: { foliage: 0, protein: 0, nectar: 0 }, corpses: 0,
   };
 }

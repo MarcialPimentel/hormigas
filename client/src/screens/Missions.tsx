@@ -4,6 +4,7 @@ import {
   MVP_CASTES,
   RESOURCE_IDS,
   WILDS_SPOT,
+  WORLD,
   DISCOVERY_MESSAGES,
   HERDS,
   DIPLOMACY_MESSAGES,
@@ -43,6 +44,7 @@ import {
   JOINT_MESSAGES,
   jointLeadOptionMs,
   minRaidPlayers,
+  type BattleReportData,
   type CasteId,
   type Resources,
   type Coords,
@@ -51,7 +53,7 @@ import {
 import { api } from '../api';
 import { useGame } from '../game';
 import { fmtClock, fmtCoords, fmtDuration, fmtFull, fmtHours, fmtNum } from '../format';
-import { RESOURCE_LABEL } from '../describe';
+import { RESOURCE_LABEL, TRADE_HOST_SHARE } from '../text';
 import { Empty, Panel, ResDot } from '../components/ui';
 import { ENABLED_MISSIONS, MISSION_HELP, MISSION_LABEL, type MissionType } from '../nav';
 import { BattlePreview } from '../components/BattlePreview';
@@ -69,7 +71,7 @@ export interface MissionDraft {
   /** a patch to show (defaults to the target's patch, then your own) */
   view?: { region: number; patch: number };
   /** a battle report's data to replay on the 3D patch */
-  replay?: unknown;
+  replay?: BattleReportData;
   /** scouts: the incoming raid or swarm to go out and meet */
   meet?: number;
 }
@@ -82,8 +84,8 @@ function useTargetSpot(target: Coords, valid: boolean): Spot | null | undefined 
     if (!valid) return setSpot(null);
     let live = true;
     api
-      .get(`/api/map?region=${target.region}&patch=${target.patch}`)
-      .then((r) => live && setSpot(r.spots.find((x: Spot) => x.spot === target.spot) ?? null))
+      .get<{ spots: Spot[] }>(`/api/map?region=${target.region}&patch=${target.patch}`)
+      .then((r) => live && setSpot(r.spots.find((x) => x.spot === target.spot) ?? null))
       .catch(() => live && setSpot(null));
     return () => {
       live = false;
@@ -254,13 +256,13 @@ export function SendMission({ type, setType, target, setTarget, meet, onClose, o
   const fuel = speed > 0 && valid ? missionFuel(chosen, dist, research) : 0;
   const fuelCut = fuelCutPct(research);
   const pool = rules.slot;
-  const missions: any[] = state.missions ?? [];
+  const missions = state.missions ?? [];
   const { used, max } = missionSlotUsage(missions, pool, research, colony.id);
 
   // Scouts sent at a place of yours that a raid or swarm is heading for go out to meet it (docs/20-swarms.md § Scouting an incoming raid)
   const ownTarget = valid ? state.colonies.find((c) => c.coords.region === target.region && c.coords.patch === target.patch && c.coords.spot === target.spot) : undefined;
   const atTarget = (c?: Coords) => !!c && c.region === target.region && c.patch === target.patch && c.spot === target.spot;
-  const meetable = ((state.incoming ?? []) as any[])
+  const meetable = (state.incoming ?? [])
     .filter((i) => scoutable(i) && (i.herd ? atTarget(i.herd) : !!ownTarget && i.targetColonyId === ownTarget.id))
     .sort((a, b) => a.arriveAt - b.arriveAt);
   const meetAt = type === 'scout' ? meetable.find((i) => i.id === meet) ?? meetable[0] : undefined;
@@ -269,7 +271,7 @@ export function SendMission({ type, setType, target, setTarget, meet, onClose, o
   const toName = targetName(targetSpot, target, colony.coords);
 
   const problems: string[] = [];
-  if (!valid) problems.push(wildsOk ? 'Pick a real patch.' : 'Pick a real colony spot (spots 1–12).');
+  if (!valid) problems.push(wildsOk ? 'Pick a real patch.' : `Pick a real colony spot (spots 1–${WORLD.spotsPerPatch}).`);
   if (rules.target === 'wilds' && valid && target.spot !== WILDS_SPOT) problems.push(`Foragers go to the wilds (spot ${WILDS_SPOT}).`);
   const unscouted = isScent(targetSpot?.colony);
   if (unscouted && type === 'raid') problems.push(DISCOVERY_MESSAGES.raid_needs_scout);
@@ -778,7 +780,7 @@ function TradePreview({ target, capacity }: { target: Coords; capacity: number }
     if (!colony) return;
     let live = true;
     api
-      .get(`/api/trade/preview?colonyId=${colony.id}&region=${target.region}&patch=${target.patch}&spot=${target.spot}`)
+      .get<TradePreviewData>(`/api/trade/preview?colonyId=${colony.id}&region=${target.region}&patch=${target.patch}&spot=${target.spot}`)
       .then((r) => live && setP(r))
       .catch(() => live && setP(null));
     return () => {
@@ -828,7 +830,7 @@ function TradePreview({ target, capacity }: { target: Coords; capacity: number }
       )}
       {p.partner && (
         <p className="small">
-          <strong>Both sides gain.</strong> Each time your caravan brings goods home, their colony gets half as much again in {p.partnerGoods}, the goods of your
+          <strong>Both sides gain.</strong> Each time your caravan brings goods home, their colony gets {TRADE_HOST_SHARE} in {p.partnerGoods}, the goods of your
           ground{capacity > 0 && host ? <>: {line(host)} a time</> : null}. Neither colony gives anything up.
         </p>
       )}

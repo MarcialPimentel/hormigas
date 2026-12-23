@@ -1,7 +1,7 @@
 // A battle report turned into something the 3D Patch can act out (docs/art/sunlit-microcosm.md, "Battles"):
 // how many ants each side brings, how many are still standing after every round, who won, and how long each
 // part of the replay lasts. The server already fought the battle; this only reads its report.
-import { CASTES } from '@hormigas/shared';
+import { CASTES, type BattleReportData } from '@hormigas/shared';
 
 export interface Coords {
   region: number;
@@ -43,7 +43,7 @@ const fighters = (units: Record<string, number> | undefined) => {
 };
 
 /** The replay for a battle report's data, or null if it has nothing to show (a raid that turned back, no rounds). */
-export function planBattle(d: any): BattlePlan | null {
+export function planBattle(d: BattleReportData | null | undefined): BattlePlan | null {
   if (!d || d.turnedBack || !Array.isArray(d.rounds) || d.rounds.length === 0 || !d.target) return null;
   const allies = (d.defender?.allies ?? []) as { units?: Record<string, number> }[];
   const attackerStart = sum(d.attacker?.units);
@@ -59,12 +59,12 @@ export function planBattle(d: any): BattlePlan | null {
   return {
     attacker: {
       name: youAttacked ? 'Your raiders' : d.attacker?.name ?? 'Raiders', start: attackerStart, swarm, wild: !!d.attacker?.wild,
-      left: clampLeft(d.rounds.map((r: any) => r.attackerRemaining), attackerStart), soldiers: fighters(d.attacker?.units),
+      left: clampLeft(d.rounds.map((r) => r.attackerRemaining), attackerStart), soldiers: fighters(d.attacker?.units),
     },
     defender: {
       name: d.defender?.colony ?? d.defender?.name ?? 'Defenders', start: Math.max(defenderStart, Number(d.rounds[0]?.defenderRemaining) || 0),
       swarm: false, wild: !!d.defender?.wild,
-      left: clampLeft(d.rounds.map((r: any) => r.defenderRemaining), Math.max(defenderStart, Number(d.rounds[0]?.defenderRemaining) || 0)),
+      left: clampLeft(d.rounds.map((r) => r.defenderRemaining), Math.max(defenderStart, Number(d.rounds[0]?.defenderRemaining) || 0)),
       soldiers: fighters(d.defender?.units),
     },
     rounds: d.rounds.length,

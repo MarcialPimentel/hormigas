@@ -41,7 +41,7 @@ import { addReport } from './reports';
 import { refreshPointsAfterCommit } from './points';
 import { discover, requireKnown, smelledBy } from './discovery';
 import { areAllies, relationOf } from './diplomacy';
-import { DIPLOMACY_MESSAGES } from '@hormigas/shared';
+import { DIPLOMACY_MESSAGES, type ColonyScoutReport, type WildsScoutReport } from '@hormigas/shared';
 import { bump } from './stats';
 import { defendsPlace, incomingParty, scoutIncoming } from './scoutIncoming';
 
@@ -154,7 +154,7 @@ defineMission('scout', {
     const caught = chance > 0 && createRng(randomSeed())() < chance;
 
     const nest = nestStateOf(target);
-    const data: any = {
+    const data: ColonyScoutReport = {
       colony: target.name,
       owner: windfall
         ? windfall.tender ? `Held by ${defender.username}` : presentUnits(target.units).length > 0 ? 'Guarded by wild ants' : 'Nobody holds it'
@@ -232,7 +232,7 @@ async function surveyWilds(q: Tx, m: Mission, at: number): Promise<ArrivalOutcom
   const corpses = (await q.query('SELECT protein, created_at, rot_delay_hours FROM corpse_fields WHERE world_id = $1 AND region = $2 AND patch = $3', [m.worldId, region, patch])).rows
     .reduce((sum: number, r: any) => sum + corpseFieldAmount(r.protein, r.created_at, at, Number(r.rot_delay_hours)), 0);
   const rng = createRng(randomSeed());
-  const data = {
+  const data: WildsScoutReport = {
     wilds: true,
     coords: m.target,
     text: WILDS_TEXT[Math.floor(rng() * WILDS_TEXT.length)],

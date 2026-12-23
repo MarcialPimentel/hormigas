@@ -4,13 +4,13 @@
 // Field Journal cover the whole player, so they open without the colony switcher.
 // Computers only: it is the whole game there (App.tsx); phones keep the classic screens.
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { WILDS_SPOT, WORLD } from '@hormigas/shared';
+import { WILDS_SPOT, WORLD, type BattleReportData } from '@hormigas/shared';
 import { api } from '../api';
 import { useGame } from '../game';
 import { AwayCard } from '../components/AwayCard';
 import { useMotion } from '../motion';
 import { fmtCoords, fmtFull } from '../format';
-import { SpotCard, type Coords, type Spot } from '../components/Patch';
+import { SpotCard, type Coords, type PatchFog, type Spot } from '../components/Patch';
 import { UnderWay } from '../components/UnderWay';
 import { NeedsCard } from '../components/NeedsCard';
 import { QuestCard } from '../components/QuestCard';
@@ -22,8 +22,9 @@ import { Rankings } from './Rankings';
 import { Reports } from './Reports';
 import { Allies } from './Allies';
 import { Journal } from './Journal';
+import { incomingBanner } from '../incoming';
 import { MISSION_LABEL, type MissionType, type Nav } from '../nav';
-import type { BattleView, Rung, YardScene } from '../components/yard3d/scene';
+import type { BattleView, RegionPatch, Rung, YardScene } from '../components/yard3d/scene';
 
 const NestHome = lazy(() => import('../components/NestHome').then((m) => ({ default: m.NestHome })));
 type PanelId = 'chambers' | 'brood' | 'research' | 'missions' | 'allies' | 'reports' | 'ranks' | 'journal';
@@ -107,9 +108,9 @@ export function Yard({ go }: { go: Nav }) {
   const [spots, setSpots] = useState<Record<string, Spot[]>>({});
   // a battle report being acted out on the map (Watch the battle, from Reports), and that report to watch again
   const [battle, setBattle] = useState<BattleView | null>(null);
-  const watched = useRef<unknown>(null);
+  const watched = useRef<BattleReportData | null>(null);
   // asked for before the map had loaded: played as soon as it has
-  const waiting = useRef<unknown>(null);
+  const waiting = useRef<BattleReportData | null>(null);
   const handlers = useRef({ pick: (_: Coords) => {}, dive: (_: Coords) => {} });
 
   // the scene lives as long as the screen
@@ -146,7 +147,7 @@ export function Yard({ go }: { go: Nav }) {
   const sightKey = `${(state?.missions ?? []).map((m: { id: number; status: string }) => `${m.id}:${m.status}`).join(',')}|${state?.unreadReports ?? 0}|${state?.colonies?.length ?? 0}`;
   // a patch's spots go to the map only when they changed: redrawing a patch rebuilds its rings and banners
   const drawn = useRef(new Map<string, string>());
-  const putSpots = (region: number, patch: number, spots: any[], fog?: any) => {
+  const putSpots = (region: number, patch: number, spots: Spot[], fog?: PatchFog) => {
     const k = `${region}:${patch}`, sig = JSON.stringify([fog, spots]);
     if (drawn.current.get(k) === sig) return;
     drawn.current.set(k, sig);
@@ -158,9 +159,9 @@ export function Yard({ go }: { go: Nav }) {
     let dead = false;
     const load = () => {
       for (let r = 1; r <= WORLD.regions; r++) {
-        api.get(`/api/map/region?region=${r}`).then((x) => { if (dead) return; sceneRef.current?.setRegion(r, x.patches); sceneRef.current?.setFog(r, x.fog ?? []); }).catch(() => {});
+        api.get<{ patches: RegionPatch[]; fog?: { patch: number; fog: PatchFog }[] }>(`/api/map/region?region=${r}`).then((x) => { if (dead) return; sceneRef.current?.setRegion(r, x.patches); sceneRef.current?.setFog(r, x.fog ?? []); }).catch(() => {});
         // and the spots of every patch you can see into (in sight or explored), so none waits for you to fly over it
-        api.get(`/api/map/spots?region=${r}`).then((x) => { if (dead) return; for (const p of x.patches) putSpots(r, p.patch, p.spots, p.fog); }).catch(() => {});
+        api.get<{ patches: { patch: number; spots: Spot[]; fog?: PatchFog }[] }>(`/api/map/spots?region=${r}`).then((x) => { if (dead) return; for (const p of x.patches) putSpots(r, p.patch, p.spots, p.fog); }).catch(() => {});
       }
     };
     load();
@@ -186,7 +187,7 @@ export function Yard({ go }: { go: Nav }) {
     let dead = false;
     for (const w of wanted)
       api
-        .get(`/api/map?region=${w.region}&patch=${w.patch}`)
+        .get<{ spots: Spot[]; fog?: PatchFog }>(`/api/map?region=${w.region}&patch=${w.patch}`)
         .then((r) => { if (!dead) putSpots(w.region, w.patch, r.spots, r.fog); })
         .catch(() => {});
     return () => {
@@ -273,14 +274,14 @@ export function Yard({ go }: { go: Nav }) {
   // what needs you: only a threat on its way (idle digs, brood and research are not nagged)
   const needs = useMemo(() => {
     if (!state || !colony) return null;
-    const threat = (state.incoming ?? []).find((i: any) => i.hostile);
-    if (threat) return { text: threat.type === 'swarm' ? 'Army ants coming' : 'Raid incoming', sub: `${Math.max(1, Math.ceil(((threat as any).arriveAt - now) / 60000))} min · see Missions`, danger: true, go: () => setPanel('missions') };
+    const threat = (state.incoming ?? []).find((i) => i.hostile);
+    if (threat) return { text: incomingBanner(threat), sub: `${Math.max(1, Math.ceil((threat.arriveAt - now) / 60000))} min · see Missions`, danger: true, go: () => setPanel('missions') };
     return null;
   }, [state, colony, now]);
 
   if (!state || !colony) return null;
   const selSpot = sel ? spots[`${sel.region}:${sel.patch}`]?.find((s) => s.spot === sel.spot) : null;
-  const raids = (state.incoming ?? []).filter((i: any) => i.hostile).length;
+  const raids = (state.incoming ?? []).filter((i) => i.hostile).length;
   const readyNeeds = (state.needs?.needs ?? []).filter((n: { ready: boolean; claimed: boolean }) => n.ready && !n.claimed).length;
   const readyQuest = state.quests && !state.quests.finished && state.quests.quest?.ready ? 1 : 0;
   const badges: Partial<Record<PanelId, [number, string]>> = {

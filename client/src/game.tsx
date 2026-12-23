@@ -8,52 +8,20 @@ import {
   storageCapacity,
   syncColony,
   type ChamberId,
-  type ColonyState,
-  type DigPlan,
+  type ColonyView,
+  type PushMessage,
   type ResearchId,
+  type StateResponse,
 } from '@hormigas/shared';
 import { api, ApiError } from './api';
 import { pushNotification, setTitleBadge } from './notify';
 import { emitMoment } from './moments';
-import { incomingAlert } from './incoming';
+import { incomingAlert, incomingTab } from './incoming';
 import { useAway, type AwaySummary } from './away';
 
-export interface ServerColony extends ColonyState {
-  id: number;
-  name: string;
-  coords: { region: number; patch: number; spot: number };
-  baseSpace: number;
-  buildJob: null | { chamber: string; level: number; startAt: number; endAt: number; cost: any };
-  /** Chambers lined up behind the dig in progress, paid for when each starts (docs/04-colony.md). */
-  digPlan: null | DigPlan;
-}
-
-export interface ServerState {
-  serverNow: number;
-  world: { id: number; name: string; speed: number };
-  player: {
-    id: number;
-    username: string;
-    research: Record<string, number>;
-    researchJob: null | { research: string; level: number; startAt: number; endAt: number; colonyId: number };
-    points: { total: number; economy: number; research: number; military: number };
-    protectedUntil: number;
-    timeMultiplier: number;
-    /** Can read player feedback (the Feedback screen). */
-    isAdmin: boolean;
-    /** The next forage party is sure to find food. */
-    firstForage: boolean;
-    /** The supercolony you belong to (docs/23-supercolonies.md). */
-    supercolony: null | { supercolonyId: number; name: string; founderId: number };
-    /** Truce offers and supercolony invitations waiting for your answer. */
-    pendingDiplomacy: number;
-    /** Lifetime counters some unlocks ask for, e.g. termite mounds beaten ("beat:termite") for the Matabele Ant. */
-    deeds?: Record<string, number>;
-  };
-  colonies: { id: number; name: string; coords: { region: number; patch: number; spot: number } }[];
-  colony: ServerColony | null;
-  [extra: string]: any;
-}
+/** What /api/state sends (shared/src/api.ts): the server builds the same types. */
+export type ServerColony = ColonyView;
+export type ServerState = StateResponse;
 
 interface Toast {
   id: number;
@@ -99,7 +67,7 @@ function upcomingTimers(s: ServerState): number[] {
   const qe = s.colony ? queueEndsAt(s.colony.unitQueue) : null;
   if (qe) out.push(qe);
   if (s.colony?.digestJob) out.push(s.colony.digestJob.endAt);
-  for (const m of s.missions ?? []) if (m.status !== 'holding') out.push(m.status === 'outbound' ? m.arriveAt : m.returnAt);
+  for (const m of s.missions ?? []) if (m.status !== 'holding') out.push(m.status === 'outbound' ? m.arriveAt : m.returnAt!);
   for (const m of s.incoming ?? []) out.push(m.arriveAt);
   return out;
 }
@@ -197,7 +165,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       ws = new WebSocket(`${proto}://${location.host}/api/ws`);
       ws.onopen = () => (retry = 1000);
       ws.onmessage = (ev) => {
-        let msg: any;
+        let msg: PushMessage;
         try {
           msg = JSON.parse(ev.data);
         } catch {
@@ -212,7 +180,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         // a windfall dropped nearby: no report (it rots in hours), just a pop-up while the game is in view
         if (msg.type === 'windfall' && document.visibilityState === 'visible') toast('ok', msg.title);
         const alert = msg.type === 'incoming' ? incomingAlert(msg) : null;
-        if (alert) {
+        if (msg.type === 'incoming' && alert) {
           if (!pushNotification(alert, `Arrives ${new Date(msg.arriveAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`, 'incoming'))
             toast(msg.pact ? 'ok' : 'error', alert);
         }
@@ -254,8 +222,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
     if (p.colony.digestJob && !state.colony.digestJob && p.colony.digestJob.endAt <= state.serverNow) say('The larvae have finished digesting', 'digest');
 
     const count = (u: Record<string, number>) => Object.values(u).reduce((a, b) => a + (b ?? 0), 0);
-    const before = new Map<number, any>((p.missions ?? []).map((m: any) => [m.id, m]));
-    const after = new Set<number>((state.missions ?? []).map((m: any) => m.id));
+    const before = new Map((p.missions ?? []).map((m) => [m.id, m]));
+    const after = new Set((state.missions ?? []).map((m) => m.id));
     for (const m of state.missions ?? []) {
       if (!before.has(m.id) && m.status === 'outbound' && m.originColonyId === state.colony.id) emitMoment({ kind: 'depart', missionId: m.id, units: count(m.units) });
     }
@@ -298,9 +266,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
   // tab title: unread reports + hostile incoming
   useEffect(() => {
     if (!state) return setTitleBadge(0);
-    const hostile = (state.incoming ?? []).filter((i: any) => i.hostile);
-    const raid = hostile.some((i: any) => i.type === 'raid' || i.type === 'swarm');
-    setTitleBadge((state.unreadReports ?? 0) + hostile.length, raid ? 'Raid incoming!' : hostile.length ? 'Scouts incoming' : undefined);
+    const hostile = (state.incoming ?? []).filter((i) => i.hostile);
+    setTitleBadge((state.unreadReports ?? 0) + hostile.length, incomingTab(hostile));
   }, [state]);
 
   const selectColony = useCallback((id: number) => {

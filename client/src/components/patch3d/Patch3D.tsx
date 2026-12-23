@@ -2,7 +2,7 @@
 // shown, so Three.js never reaches players on the drawn patch. Tapping a spot picks it, exactly like the drawn
 // patch: the spot card under it does the rest. If WebGL can't start, the parent falls back to the drawn patch.
 import { useEffect, useRef, useState } from 'react';
-import { WILDS_SPOT } from '@hormigas/shared';
+import { WILDS_SPOT, type BattleReportData, type Coords, type ReportRow, type ReportsResponse } from '@hormigas/shared';
 import { api } from '../../api';
 import { useGame } from '../../game';
 import { useMotion } from '../../motion';
@@ -19,7 +19,7 @@ export function Patch3D({ region, patch, spots, selected, onPick, onFail, replay
   onPick: (spot: number) => void;
   onFail: () => void;
   /** a battle report's data to act out on the patch (Replay on the patch, from Reports) */
-  replay?: unknown;
+  replay?: BattleReportData;
   /** zoomed out past the whole patch: rise to the Garden */
   onRise?: () => void;
   /** down into your own nest (the Colony screen) */
@@ -108,20 +108,20 @@ export function Patch3D({ region, patch, spots, selected, onPick, onFail, replay
     if (!state || !ready) return;
     const cur = new Map<string, { arriveAt: number; target: { region: number; patch: number; spot: number } }>();
     const home = new Map((state.colonies ?? []).map((c) => [c.id, c.coords]));
-    for (const i of (state.incoming ?? []) as any[]) {
+    for (const i of state.incoming ?? []) {
       const target = i.herd ?? home.get(i.targetColonyId);
       if (i.hostile && target) cur.set(`i${i.id}`, { arriveAt: i.arriveAt, target });
     }
-    for (const m of (state.missions ?? []) as any[]) if (m.type === 'raid' && m.status === 'outbound') cur.set(`m${m.id}`, { arriveAt: m.arriveAt, target: m.target });
+    for (const m of state.missions ?? []) if (m.type === 'raid' && m.status === 'outbound') cur.set(`m${m.id}`, { arriveAt: m.arriveAt, target: m.target });
     const landed = [...pending.current].filter(([k, v]) => !cur.has(k) && Math.abs(now - v.arriveAt) < 120_000 && v.target.region === region && v.target.patch === patch);
     pending.current = cur;
     if (!landed.length) return;
-    const same = (a: any, b: any) => a && b && a.region === b.region && a.patch === b.patch && a.spot === b.spot;
+    const same = (a: Coords | undefined, b: Coords) => !!a && !!b && a.region === b.region && a.patch === b.patch && a.spot === b.spot;
     // the server writes the report as it resolves the fight: give it a moment
     timers.current.push(window.setTimeout(() => {
-      api.get('/api/reports?limit=10').then((r) => {
+      api.get<ReportsResponse>('/api/reports?limit=10').then((r) => {
         for (const [, v] of landed) {
-          const rep = (r.reports ?? []).find((x: any) => x.type === 'battle' && !played.current.has(x.id) && same(x.data?.target, v.target));
+          const rep = (r.reports ?? []).find((x): x is Extract<ReportRow, { type: 'battle' }> => x.type === 'battle' && !played.current.has(x.id) && same(x.data?.target, v.target));
           if (rep) {
             played.current.add(rep.id);
             sceneRef.current?.playBattle(rep.data);

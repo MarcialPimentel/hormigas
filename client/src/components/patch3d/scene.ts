@@ -6,7 +6,7 @@
 //
 // Scale: 1 unit ≈ 14 mm. An ant is 0.36 units (5 mm); the whole patch is about a metre across.
 import * as THREE from 'three';
-import { MISSION_TYPES, TERRAIN, WILDS_SPOT, isSiteSpot, roleCount, type ResourceId, type ScentHint, type TerrainId } from '@hormigas/shared';
+import { MISSION_TYPES, TERRAIN, WILDS_SPOT, isSiteSpot, roleCount, type BattleReportData, type ResourceId, type ScentHint, type TerrainId } from '@hormigas/shared';
 import type { ServerColony, ServerState } from '../../game';
 import type { Caste } from '../../art/ants';
 import { fmtDuration } from '../../format';
@@ -32,7 +32,7 @@ export interface PatchScene {
   setSelected(spot: number | null): void;
   setReduced(r: boolean): void;
   /** Act out a battle report's data where it was fought (once that patch is shown). False if it has nothing to show. */
-  playBattle(data: unknown): boolean;
+  playBattle(data: BattleReportData): boolean;
   /** Room at the edges that floating cards cover, in CSS pixels: the patch is framed in what's left. */
   setInset(i: { left: number; right: number; top: number; bottom: number }): void;
   /** The order being written in Deploy: a dotted route from the sending colony to the target, tagged From and To. */
@@ -887,24 +887,24 @@ uniform vec3 uSpots[SIGHT_SPOTS];
     const st = d.state, out: Column[] = [];
     if (!st || !shown) return out;
     const mine = new Map((st.colonies ?? []).map((c) => [c.id, c.coords]));
-    for (const m of (st.missions ?? []) as any[]) {
+    for (const m of st.missions ?? []) {
       const home = mine.get(m.originColonyId);
       if (!home || (!inView(home) && !inView(m.target))) continue;
       const units = Object.values(m.units as Record<string, number>).reduce((a, b) => a + (b ?? 0), 0);
       const soldiers = roleCount(m.units, 'soldier') / Math.max(1, units);
       const homeAt = endAt(home, m.target), there = endAt(m.target, home);
       const ob = m.status === 'outbound', hold = m.status === 'holding';
-      const k = hold ? 1 : ob ? clamp01((d.now - m.departAt) / (m.arriveAt - m.departAt)) : 1 - clamp01((d.now - m.arriveAt) / (m.returnAt - m.arriveAt));
+      const k = hold ? 1 : ob ? clamp01((d.now - m.departAt) / (m.arriveAt - m.departAt)) : 1 - clamp01((d.now - m.arriveAt) / (m.returnAt! - m.arriveAt));
       const label = (MISSION_TYPES as Record<string, { label: string }>)[m.type]?.label ?? m.type;
       out.push({
         key: `m${m.id}`, from: homeAt, to: there, k, n: Math.min(PARTY_CAP, units), units,
         caste: (i) => (m.type === 'colonize' ? (i === 0 ? 'alate' : 'worker') : hash(i, m.id) < soldiers ? 'soldier' : 'worker'),
         trail: FLAG.mine, cargo: ob || hold ? [] : (Object.keys(CARGO) as ResourceId[]).filter((r) => (m.cargo?.[r] ?? 0) > 0),
-        label: `${label}${ob || hold ? '' : ' home'}`, tone: 'ours', endsAt: hold ? 0 : ob ? m.arriveAt : m.returnAt, holding: hold,
-        rate: hold ? 0 : ob ? 1 / Math.max(1, m.arriveAt - m.departAt) : -1 / Math.max(1, m.returnAt - m.arriveAt),
+        label: `${label}${ob || hold ? '' : ' home'}`, tone: 'ours', endsAt: hold ? 0 : ob ? m.arriveAt : m.returnAt!, holding: hold,
+        rate: hold ? 0 : ob ? 1 / Math.max(1, m.arriveAt - m.departAt) : -1 / Math.max(1, m.returnAt! - m.arriveAt),
       });
     }
-    for (const i of (st.incoming ?? []) as any[]) {
+    for (const i of st.incoming ?? []) {
       const target = i.herd ?? mine.get(i.targetColonyId);
       if (!target || (!inView(target) && !inView(i.origin))) continue;
       const swarm = i.type === 'swarm', hostile = !!i.hostile;
@@ -1043,7 +1043,7 @@ uniform vec3 uSpots[SIGHT_SPOTS];
     Object.assign(goal, { tx: at.x + dx * 3, tz: at.z + dz * 3 + 1, dist: Math.min(homeDist, 22) });
     clampGoal();
   }
-  function playBattle(data: unknown) {
+  function playBattle(data: BattleReportData) {
     const plan = planBattle(data);
     if (!plan) return false;
     if (inView(plan.target)) startReplay(plan);

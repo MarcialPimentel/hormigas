@@ -63,7 +63,7 @@ export function App() {
   const isAdmin = !!state?.player.isAdmin;
   // Admins see how much feedback is waiting, without opening the screen first.
   useEffect(() => {
-    if (isAdmin) api.get('/api/admin/feedback').then((r) => setOpenFeedback(r.open)).catch(() => {});
+    if (isAdmin) api.get<{ open: number }>('/api/admin/feedback').then((r) => setOpenFeedback(r.open)).catch(() => {});
   }, [isAdmin]);
   const onFeedbackCount = useCallback((n: number) => setOpenFeedback(n), []);
   // Next time this browser is logged out, the homepage opens on logging in rather than signing up.
@@ -91,7 +91,7 @@ export function App() {
     { id: 'chambers', label: 'Chambers', icon: ICONS.chambers, render: () => <Chambers /> },
     { id: 'brood', label: 'Brood Hall', icon: ICONS.brood, render: () => <Brood /> },
     { id: 'research', label: 'Research', icon: ICONS.research, render: () => <Research /> },
-    { id: 'missions', label: 'Missions', icon: ICONS.missions, render: (n) => <Missions draft={params} go={n} />, badge: (state.incoming ?? []).filter((i: any) => i.hostile).length },
+    { id: 'missions', label: 'Missions', icon: ICONS.missions, render: (n) => <Missions draft={params} go={n} />, badge: (state.incoming ?? []).filter((i) => i.hostile).length },
     { id: 'allies', label: 'Allies', icon: ICONS.allies, render: (n) => <Allies go={n} />, badge: state.player.pendingDiplomacy },
     { id: 'reports', label: 'Reports', icon: ICONS.reports, render: (n) => <Reports go={n} />, badge: state.unreadReports },
     { id: 'journal', label: 'Journal', icon: ICONS.journal, render: () => <Journal />, badge: state.journal?.fresh },

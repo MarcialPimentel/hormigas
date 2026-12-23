@@ -22,6 +22,8 @@ import {
   stat,
   type Resources,
   type Stats,
+  type NeedView,
+  type NeedsStatus,
 } from '@hormigas/shared';
 import type { Q, Tx } from '../db';
 import { now } from '../clock';
@@ -72,23 +74,7 @@ async function startDay(q: Q, playerId: number, day: number, stats: Stats) {
 
 // ---------- colony needs ----------
 
-export interface NeedView {
-  day: number;
-  slot: number;
-  id: string;
-  title: string;
-  hint: string;
-  screen: string;
-  done: number;
-  target: number;
-  ready: boolean;
-  claimed: boolean;
-  /** from an earlier day: still open until expiresAt */
-  carried: boolean;
-  expiresAt: number;
-}
-
-export async function needsStatus(q: Q, playerId: number) {
+export async function needsStatus(q: Q, playerId: number): Promise<NeedsStatus> {
   const t = now();
   const { day, speed, endsAt } = await today(q, t);
   const stats = await playerStats(q, playerId);

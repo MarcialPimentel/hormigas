@@ -28,10 +28,12 @@ afterAll(async () => {
   await teardownTest(app);
 });
 
+const milestone = { id: 'test', colony: 'Home', text: 'A test.' };
+
 describe('report push', () => {
   it('pushes a report from an event that succeeded', async () => {
     onEvent('test_report_ok', async (q, ev) => {
-      await addReport(q, ev.world_id, playerId, 'milestone', 'saved report', {}, ev.due_at);
+      await addReport(q, ev.world_id, playerId, 'milestone', 'saved report', milestone, ev.due_at);
     });
     await schedule(getPool(), worldId, 'test_report_ok', clock.t, {});
     await processDueEvents();
@@ -40,7 +42,7 @@ describe('report push', () => {
 
   it('does not push a report from an event that failed and was rolled back', async () => {
     onEvent('test_report_then_fail', async (q, ev) => {
-      await addReport(q, ev.world_id, playerId, 'milestone', 'phantom report', {}, ev.due_at);
+      await addReport(q, ev.world_id, playerId, 'milestone', 'phantom report', milestone, ev.due_at);
       throw new Error('boom');
     });
     await schedule(getPool(), worldId, 'test_report_then_fail', clock.t, {});

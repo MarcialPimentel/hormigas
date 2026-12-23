@@ -23,7 +23,7 @@ export function FeedbackAdmin({ onCount }: { onCount: (n: number) => void }) {
 
   const load = useCallback(() => {
     api
-      .get(`/api/admin/feedback?show=${show}`)
+      .get<{ items: Item[]; open: number }>(`/api/admin/feedback?show=${show}`)
       .then((r) => {
         setItems(r.items);
         onCount(r.open);

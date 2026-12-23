@@ -1,8 +1,10 @@
+import type { ReportData, ReportType } from '@hormigas/shared';
 import { afterCommit, type Q } from '../db';
 
-export type ReportType = 'transport' | 'relocate' | 'scout' | 'scouted' | 'battle' | 'haul' | 'forage' | 'return' | 'milestone' | 'nest_event' | 'colonize' | 'diplomacy' | 'hold' | 'herd' | 'windfall' | 'trade' | 'joint';
+export type { ReportType };
 
-export async function addReport(q: Q, worldId: number, playerId: number, type: ReportType, title: string, data: object, at: number) {
+/** File a report. `data` must be the shape that report type has in shared/src/api.ts, which is what the client reads. */
+export async function addReport<T extends ReportType>(q: Q, worldId: number, playerId: number, type: T, title: string, data: ReportData[T], at: number) {
   const r = await q.query(
     'INSERT INTO reports (world_id, player_id, type, title, data, created_at) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id',
     [worldId, playerId, type, title, JSON.stringify(data), at],
@@ -16,7 +18,7 @@ export async function addReport(q: Q, worldId: number, playerId: number, type: R
 }
 
 /** Hook for realtime push (set in M8). */
-export let onReport: ((playerId: number, r: { id: number; type: string; title: string; kind?: string }) => void) | null = null;
+export let onReport: ((playerId: number, r: { id: number; type: ReportType; title: string; kind?: string }) => void) | null = null;
 export function setReportListener(fn: typeof onReport) {
   onReport = fn;
 }

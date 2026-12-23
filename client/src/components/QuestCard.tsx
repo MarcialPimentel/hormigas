@@ -56,6 +56,7 @@ export function QuestCard({ nav, here }: { nav: Nav; here?: string }) {
   }
 
   const quest = q.quest;
+  if (!quest) return null;
   return (
     <section className={`quest${quest.ready ? ' ready' : ''}${quest.milestone ? ' big' : ''}`}>
       <div className="quest-main">

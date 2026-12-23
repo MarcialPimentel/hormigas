@@ -1,7 +1,7 @@
-import { RESOURCE_IDS, type Resources } from '@hormigas/shared';
+import { RESOURCE_IDS, type MissionStatus, type Resources } from '@hormigas/shared';
 import { useGame } from '../game';
 import { fmtDuration, fmtFull, fmtNum } from '../format';
-import { RESOURCE_LABEL } from '../describe';
+import { RESOURCE_LABEL } from '../text';
 import type { ReactNode } from 'react';
 import { picSvg, type PicKind } from '../art/icons';
 import { useMotion } from '../motion';
@@ -139,7 +139,7 @@ export function Trip({
   departAt?: number;
   arriveAt: number;
   returnAt?: number;
-  status: 'outbound' | 'returning' | 'holding';
+  status: MissionStatus;
   cargo?: Record<string, number>;
   incoming?: boolean;
   hostile?: boolean;

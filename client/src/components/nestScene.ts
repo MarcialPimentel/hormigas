@@ -170,13 +170,13 @@ export function surfaceParties(w: number, entranceX: number, c: ServerColony, st
     const toLeft = leftOf(m.target, home);
     const edge = toLeft ? -8 : w + 8;
     const ob = m.status === 'outbound';
-    const k = ob ? clamp01((now - m.departAt) / (m.arriveAt - m.departAt)) : clamp01((now - m.arriveAt) / (m.returnAt - m.arriveAt));
+    const k = ob ? clamp01((now - m.departAt) / (m.arriveAt - m.departAt)) : clamp01((now - m.arriveAt) / (m.returnAt! - m.arriveAt));
     const x = ob ? lerp(entranceX + 10 * (toLeft ? -1 : 1), edge, k) : lerp(edge, entranceX, k);
     const units = Object.values(m.units as Record<string, number>).reduce((a, b) => a + b, 0);
     out.push({
       key: `m${m.id}`, x, lane: lane++, heading: ob === toLeft ? -1 : 1, kind: 'ours',
       n: Math.min(8, Math.max(2, Math.ceil(units / 8))), units, cargo: ob ? null : ((m.cargo ?? {}) as Resources),
-      type: m.type, outbound: ob, endAt: ob ? m.arriveAt : m.returnAt,
+      type: m.type, outbound: ob, endAt: ob ? m.arriveAt : m.returnAt!,
     });
   }
   for (const i of state.incoming ?? []) {

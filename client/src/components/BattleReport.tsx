@@ -1,21 +1,22 @@
-import { add, addCounts, counterHintText, counterHints, defensesValue, res, subCounts, total, unitsValue, type Resources, type UnitCounts } from '@hormigas/shared';
+import { FORMULAS, RESEARCH, add, addCounts, counterHintText, counterHints, defensesValue, res, subCounts, total, unitsValue, type BattleBonuses, type BattleReportData, type FoughtBattle, type Resources, type UnitCounts } from '@hormigas/shared';
 import { fmtClock, fmtCoords, fmtFull } from '../format';
+import { inWords } from '../text';
 import { Counts, ResLine } from '../screens/Reports';
 
 // The replay plays on the 3D patch, which is for computers (a fine pointer and WebGL).
 const canReplay = () => typeof matchMedia !== 'undefined' && matchMedia('(pointer: fine)').matches;
 
-const bonus = (b: Record<string, number>) => {
+const bonus = (b: BattleBonuses) => {
   const parts = [
-    b.mandibles ? `+${b.mandibles * 10}% attack` : '',
-    b.guard_formation ? `+${b.guard_formation * 10}% guard` : '',
-    b.chitin ? `+${b.chitin * 10}% health` : '',
+    b.mandibles ? `+${b.mandibles * (RESEARCH.mandibles.effect.attackPct ?? 0)}% attack` : '',
+    b.guard_formation ? `+${b.guard_formation * (RESEARCH.guard_formation.effect.guardPct ?? 0)}% guard` : '',
+    b.chitin ? `+${b.chitin * (RESEARCH.chitin.effect.healthPct ?? 0)}% health` : '',
   ].filter(Boolean);
   return parts.length ? parts.join(', ') : 'no bonuses';
 };
 
 /** `onReplay`: act the battle out on the 3D patch (computers). */
-export function BattleReport({ data, onReplay }: { data: any; onReplay?: () => void }) {
+export function BattleReport({ data, onReplay }: { data: BattleReportData; onReplay?: () => void }) {
   // a raid that met a truce or a shared scent on the way (docs/23-supercolonies.md)
   if (data.turnedBack)
     return <p className="report-body">Your soldiers reached {data.colony} ({fmtCoords(data.target)}) and turned back without a fight. {data.why} They are on their way home.</p>;
@@ -28,7 +29,7 @@ export function BattleReport({ data, onReplay }: { data: any; onReplay?: () => v
       ? `Your raiders fell back after round ${data.retreatedAfterRound}, having lost more than ${data.retreatPct}% of their strength. No loot.`
       : `The raiders fell back after round ${data.retreatedAfterRound}. ${asAlly ? 'Your ally' : 'Your colony'} held.`
     : data.winner === 'draw'
-      ? 'Draw — both sides still standing after six rounds.'
+      ? `Draw — both sides still standing after ${inWords(FORMULAS.combat.maxRounds)} rounds.`
       : youWon
         ? youAttacked ? 'Victory. Your raiders broke the defense.' : asAlly ? 'Your soldiers helped your ally hold.' : 'Your colony held.'
         : youAttacked ? 'Defeat. Your raiders were wiped out.' : asAlly ? "Your ally's colony was overrun." : 'Your colony was overrun.';
@@ -47,7 +48,7 @@ export function BattleReport({ data, onReplay }: { data: any; onReplay?: () => v
           <h4>Attacker: {data.attacker.name}</h4>
           {data.joint ? (
             // a joint raid (docs/23-supercolonies.md § Joint raids): every member's army, its losses and its share of the loot
-            (data.joint.members ?? []).map((m: any, i: number) => (
+            (data.joint.members ?? []).map((m, i) => (
               <div key={i} className="ally-group">
                 <p className="small">
                   <strong>{i === data.jointIndex ? 'Your army' : `${m.name}'s army`}</strong>
@@ -78,7 +79,7 @@ export function BattleReport({ data, onReplay }: { data: any; onReplay?: () => v
           <Counts counts={{ ...data.defender.units, ...data.defender.defenses }} empty="Nobody home" />
           <p className="small">Lost:</p>
           <Counts counts={{ ...data.defender.lost, ...data.defender.defensesDestroyed }} empty="Nothing" />
-          {(data.defender.allies ?? []).map((a: any, i: number) => (
+          {(data.defender.allies ?? []).map((a, i) => (
             <div key={i} className="ally-group">
               <p className="small">
                 <strong>{asAlly && data.allyIndex === i ? 'Your soldiers' : `${a.name}'s soldiers`}</strong>, holding position:
@@ -106,7 +107,7 @@ export function BattleReport({ data, onReplay }: { data: any; onReplay?: () => v
             </tr>
           </thead>
           <tbody>
-            {data.rounds.map((r: any) => (
+            {data.rounds.map((r) => (
               <tr key={r.round}>
                 <td>{r.round}</td>
                 <td>{fmtFull(r.attackerRemaining)}</td>
@@ -118,8 +119,8 @@ export function BattleReport({ data, onReplay }: { data: any; onReplay?: () => v
       )}
       {/* what in the enemy's force struck your castes again and again, and what counters it (docs/05-castes-units.md) */}
       {(() => {
-        const allyUnits = (data.defender.allies ?? []).reduce((u: UnitCounts, a: any) => addCounts(u, a.units ?? {}), {});
-        const mine: UnitCounts = youAttacked ? (data.joint ? data.joint.members?.[data.jointIndex]?.lost : data.attacker.lost) ?? {} : asAlly ? data.defender.allies?.[data.allyIndex]?.lost ?? {} : data.defender.lost ?? {};
+        const allyUnits = (data.defender.allies ?? []).reduce((u: UnitCounts, a) => addCounts(u, a.units ?? {}), {});
+        const mine: UnitCounts = youAttacked ? (data.joint ? data.joint.members?.[data.jointIndex ?? -1]?.lost : data.attacker.lost) ?? {} : asAlly ? data.defender.allies?.[data.allyIndex ?? -1]?.lost ?? {} : data.defender.lost ?? {};
         const hints = youAttacked
           ? counterHints(mine, addCounts(data.defender.units ?? {}, allyUnits), data.defender.defenses ?? {})
           : counterHints(mine, data.attacker.units ?? {});
@@ -137,9 +138,9 @@ export function BattleReport({ data, onReplay }: { data: any; onReplay?: () => v
           {data.joint ? <span className="muted small"> (split by each army's worth)</span> : null}
         </p>
       )}
-      {data.corpsesCarried > 0 && (
+      {(data.corpsesCarried ?? 0) > 0 && (
         <p className="small">
-          The raiders' Slave-makers carried <strong>{fmtFull(data.corpsesCarried)} Protein</strong> of the dead straight home.
+          The raiders' Slave-makers carried <strong>{fmtFull(data.corpsesCarried!)} Protein</strong> of the dead straight home.
         </p>
       )}
       {data.rescued && Object.keys(data.rescued).length > 0 && (
@@ -181,10 +182,10 @@ const signed = (n: number) => `${n >= 0 ? '+' : '−'}${fmtFull(Math.abs(n))}`;
  * Raiders: loot (and corpses carried) against the ants they lost, plus the corpses still on the field.
  * Defenders: the ants, rebuilt-for-nothing defenses and food the raid cost.
  */
-function NetResult({ data, youAttacked }: { data: any; youAttacked: boolean }) {
+function NetResult({ data, youAttacked }: { data: FoughtBattle; youAttacked: boolean }) {
   if (youAttacked) {
     // in a joint raid, only your own army's losses and share count
-    const me = data.joint?.members?.[data.jointIndex];
+    const me = data.joint?.members?.[data.jointIndex ?? -1];
     const lost: Resources = unitsValue((me ? me.lost : data.attacker?.lost) ?? {});
     const gained: Resources = add((me ? me.loot : data.loot) ?? res(), res(0, (me ? me.corpsesCarried : data.corpsesCarried) ?? 0, 0));
     const net = total(gained) - total(lost);

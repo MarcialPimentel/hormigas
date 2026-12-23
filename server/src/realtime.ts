@@ -1,12 +1,13 @@
 // WebSocket push: tells a player's open tabs that something happened so they refresh right away.
 import type { FastifyInstance } from 'fastify';
+import type { PushMessage } from '@hormigas/shared';
 import { SESSION_COOKIE, playerIdFromToken } from './auth';
 import { setReportListener } from './game/reports';
 
 type Sock = { send: (data: string) => void; readyState: number };
 const sockets = new Map<number, Set<Sock>>();
 
-export function notify(playerId: number, msg: object) {
+export function notify(playerId: number, msg: PushMessage) {
   const set = sockets.get(playerId);
   if (!set) return;
   const data = JSON.stringify(msg);
@@ -30,7 +31,7 @@ export async function realtimeRoutes(app: FastifyInstance) {
     let set = sockets.get(playerId);
     if (!set) sockets.set(playerId, (set = new Set()));
     set.add(socket);
-    socket.send(JSON.stringify({ type: 'hello' }));
+    socket.send(JSON.stringify({ type: 'hello' } satisfies PushMessage));
     const ping = setInterval(() => socket.readyState === 1 && socket.ping(), 25_000);
     socket.on('close', () => {
       clearInterval(ping);

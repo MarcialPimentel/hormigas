@@ -8,7 +8,7 @@ import { leaderOf } from '../game/nests';
 import { knowledgeOf, type KnownEntry } from '../game/discovery';
 import { fogOf, showsThrough, sightOf, type Sight } from '../game/fog';
 import { relationsOf, supercolonyTags } from '../game/diplomacy';
-import type { RelationInfo } from '@hormigas/shared';
+import type { IntelResponse, RelationInfo, ReportsResponse } from '@hormigas/shared';
 import { getPool, tx } from '../db';
 import { now } from '../clock';
 import { requireAuth } from '../auth';
@@ -304,7 +304,7 @@ export async function worldRoutes(app: FastifyInstance) {
     return { ok: true, mission: missionView(m) };
   });
 
-  app.get('/api/reports', async (req) => {
+  app.get('/api/reports', async (req): Promise<ReportsResponse> => {
     const qs = req.query as any;
     const limit = Math.min(100, Math.max(1, Number(qs.limit) || 50));
     const before = Number(qs.before) || Number.MAX_SAFE_INTEGER;
@@ -330,7 +330,7 @@ export async function worldRoutes(app: FastifyInstance) {
   });
 
   /** Latest scout report you have on a colony spot (for the battle preview). */
-  app.get('/api/intel', async (req) => {
+  app.get('/api/intel', async (req): Promise<IntelResponse> => {
     const qs = req.query as any;
     const key = `${Number(qs.region)}:${Number(qs.patch)}:${Number(qs.spot)}`;
     const r = await getPool().query(
