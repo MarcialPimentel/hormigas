@@ -1,0 +1,23 @@
+{
+  "$comment": "What grows in a flowerbed (the Whole Yard's Old Garden, the 3D Patch's meadow, and over the 3D nest). Read by flowerMix.ts. Looks only: no rule reads this.",
+  "daisies": 0.66,
+  "common": ["pinstripe-tulip", "humbug-daisy", "bullseye-pansy", "hula-sunflower", "pepperbell"],
+  "clump": { "min": 3, "max": 4 },
+  "rare": { "peacock-anemone": 0.01 },
+  "rareApart": 14,
+  "spacing": 0.68,
+  "size": 0.7,
+  "turn": 0.9,
+  "nest": [null, "hula-sunflower", null, "pinstripe-tulip", null, null],
+  "notes": {
+    "daisies": "share of all flowers that are the garden daisy",
+    "common": "Packet Patch flowers that share the rest evenly, in clumps of one kind",
+    "clump": "how many stand together",
+    "rare": "share of all flowers that are this one, each standing alone",
+    "rareApart": "how far the rare ones keep from each other, in flower heights",
+    "spacing": "distance between neighbours in a clump, in daisy heights",
+    "size": "Packet Patch flowers next to a daisy (1 = Packet Patch's own height, where a daisy is 1 tall)",
+    "turn": "how far a flower may face away from the front, in radians: Packet Patch's blooms lean forward, so their faces show",
+    "nest": "the six flowers over the 3D nest, left empty for the nest's own simple flower"
+  }
+}

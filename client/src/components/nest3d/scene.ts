@@ -4,6 +4,8 @@
 // their true numbers up to a cap (ants3d.ts); each hollow holds what the chamber holds, in 3D (contents.ts).
 // Like the 2D nest, it only shows what the server says; nothing here decides anything.
 import * as THREE from 'three';
+import { FLOWER_MIX } from '../three/flowerMix';
+import { createPacketFlowers } from '../three/packetFlowers';
 import { CHAMBERS, CHAMBER_IDS, lvl, storageCapacity, type ChamberId, type ResourceId } from '@hormigas/shared';
 import type { ServerColony, ServerState } from '../../game';
 import type { Caste } from '../../art/ants';
@@ -272,8 +274,18 @@ export async function createNestScene(
     const FLOWERS: [string, string][] = [['#FFD23F', '#E39B12'], ['#F6B6D2', '#F7E9A6'], ['#FF6B4F', '#2B1D13'], ['#FBF7EE', '#F2B92B']];
     const petal = keep(new THREE.SphereGeometry(1, 10, 6).scale(0.6, 0.1, 0.26).translate(0.6, 0, 0));
     const heartG = keep(new THREE.SphereGeometry(0.3, 12, 8).scale(1, 0.55, 1));
-    for (const [x, z] of [[-19, -7], [-9.5, -12], [6, -10.5], [14, -4.5], [21.5, -11], [-23, -3.5]]) {
+    const packets = keep(createPacketFlowers());
+    for (const [i, [x, z]] of [[-19, -7], [-9.5, -12], [6, -10.5], [14, -4.5], [21.5, -11], [-23, -3.5]].entries()) {
       const h = rr(3.5, 6.5), [pc, hc] = pick(FLOWERS);
+      // some are Packet Patch's (three/flower-mix.json): fewer draws than the simple flower they stand in for
+      const guest = FLOWER_MIX.nest[i];
+      if (guest) {
+        const f = packets.many(guest, 1, !coarse);
+        f.set(0, m4.makeScale(h, h, h).setPosition(x, SURF, z));
+        f.done();
+        scene.add(f.group);
+        continue;
+      }
       const stem = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.06, 0.08, h, 5).translate(0, h / 2, 0)), mat('#4F8A35'));
       stem.position.set(x, SURF, z);
       stem.castShadow = true;

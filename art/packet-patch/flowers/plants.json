@@ -1,0 +1,17 @@
+{
+  "$comment": "Which Packet Patch plants grow in Hormigas, and how much of each shape is kept. Read by export.mjs; see notes.md.",
+  "repo": "MarcialPimentel/packet-patch",
+  "commit": "e52e8cd8e6fc40fcf01008e0eb63b299bf5a8112",
+  "plants": ["pinstripe-tulip", "humbug-daisy", "bullseye-pansy", "hula-sunflower", "pepperbell", "peacock-anemone"],
+  "keep": {
+    "$comment": "Every piece in Packet Patch is a grid of points. Here is which rows and columns of each grid are kept: 'rows x columns' in Packet Patch, then the kept ones. `ink` pieces are solid and get the ink outline shell; the rest are thin sheets with their edge printed on.",
+    "petal": { "grid": "12x7", "rows": [0, 3, 6, 9, 11], "cols": [0, 3, 6] },
+    "slim petal": { "grid": "12x7", "rows": [0, 5, 9, 11], "cols": [0, 6] },
+    "leaf": { "grid": "12x7", "rows": [0, 4, 8, 11], "cols": [0, 6] },
+    "stem": { "grid": "15x8", "rows": [0, 5, 10, 14], "cols": [0, 2, 5, 7], "ink": true },
+    "heart": { "grid": "13x19", "rows": [0, 3, 6, 9], "cols": [0, 3, 6, 9, 12, 15, 18], "ink": true },
+    "bell": { "grid": "23x17", "rows": [0, 2, 4, 7, 9, 11, 13, 15, 18, 20, 22], "cols": [0, 5, 11, 16], "ink": true },
+    "bell knob": { "grid": "9x11", "rows": [0, 4, 8], "cols": [0, 3, 5, 8, 10] },
+    "pollen": { "grid": "7x9", "rows": [0, 3, 6], "cols": [0, 2, 4, 6, 8] }
+  }
+}

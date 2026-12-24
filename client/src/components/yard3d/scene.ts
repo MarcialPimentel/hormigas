@@ -12,7 +12,9 @@ import propsUrl from './props.json?url';
 import { CHITIN, antUniforms, createAnts, type Ants } from '../nest3d/ants3d';
 import { colonyMoundHeights, createColonyMounds, createGrasshoppers, createLizards, createPicnics, createSpiderDens, createTermiteMounds } from '../three/toonModel';
 import { createAphidHerds } from '../three/aphidHerd';
-import { createGardenFlowers, FLOWER_COLOURS } from '../three/gardenFlower';
+import { FLOWER_COLOURS } from '../three/gardenFlower';
+import { createFlowerBeds } from '../three/packetFlowers';
+import { plantBed } from '../three/flowerMix';
 import { tripProgress } from '../UnderWay';
 import { TIMING, drawnFor, momentAt, planBattle, replayLength, type BattlePlan, type ReplayMoment } from '../patch3d/battle';
 import { makePath, pitchAhead, pointAlong, type Path } from '../three/path';
@@ -73,6 +75,9 @@ function rng(seed: number) {
 // ---------- layout: where each region, patch and spot sits
 /** a garden daisy's height in the Whole Yard (the old stem-and-star flower was 27) */
 const DAISY_H = 22;
+/** how far a Packet Patch flower keeps from any spot a mound or wild site can stand on: beside or behind it, and in
+ *  front, where the flower would hide it from the camera */
+const SPOT_CLEAR = { side: 11, front: 19 };
 const HR = 50, HW = Math.sqrt(3) * HR, ROW = 1.5 * HR;
 /** by region number (WORLD.regionNames order): The Backyard, The Old Garden, Creekside, The Woodpile, The Long Grass */
 // The beds sit 1.5 m apart, with paths between them. Each has its own ground: a striped lawn, dark flowerbed soil,
@@ -188,7 +193,7 @@ export async function createYardScene(host: HTMLElement, labels: HTMLElement, da
   const picnics = createPicnics(fogify), lizards = createLizards(fogify);
   disposables.push(hoppers, termites, spiders, colonyMounds, picnics, lizards);
   const herds = createAphidHerds(fogify);
-  const flowers = createGardenFlowers(fogify);
+  const flowers = createFlowerBeds(fogify);
   disposables.push(herds, flowers);
   const mats = new Map<string, THREE.MeshStandardMaterial>();
   const mat = (color: string) => {
@@ -469,15 +474,27 @@ export async function createYardScene(host: HTMLElement, labels: HTMLElement, da
     scatter(prop('leaf'), propMat2, n, inBed(r), (t) => lying(t.x, 0, t.z, 0.6 + R() * 0.5, 0.3), false);
   const FLOWERS = FLOWER_COLOURS;
   if (NREG >= 2) {
-    // the Old Garden: Meshy daisies drawn like the ants, the petals coloured per flower
-    const pick = inBed(2, 8), n = 350, daisies = flowers.many(n);
-    for (let i = 0; i < n; i++) {
-      const t = pick(), sc = DAISY_H * (0.8 + R() * 0.45);
-      m4.compose(v.set(t.x, 0, t.z), q.setFromEuler(e3.set((R() - 0.5) * 0.2, R() * 6.3, (R() - 0.5) * 0.2)), s3.set(sc, sc * (0.85 + R() * 0.3), sc));
-      daisies.set(i, m4, FLOWERS[i % FLOWERS.length]);
+    // the Old Garden: Meshy daisies drawn like the ants, the petals coloured per flower, with clumps of Packet Patch
+    // flowers among them (flower-mix.json), kept inside the bed and off every spot a mound or wild site can stand on
+    const pick = inBed(2, 8);
+    const spots = Array.from({ length: 350 }, () => {
+      const t = pick(), h = DAISY_H * (0.8 + R() * 0.45);
+      return { x: t.x, z: t.z, h, lean: [(R() - 0.5) * 0.2, R() * 6.3, (R() - 0.5) * 0.2], tall: 0.85 + R() * 0.3 };
+    });
+    const b = beds[1];
+    // every spot in the bed, by strips of z, so each check looks at only the few nearby
+    const STRIP = 40, stripOf = (z: number) => Math.floor((z - b.z0) / STRIP), taken = new Map<number, THREE.Vector3[]>();
+    for (const t of tiles) if (t.region === 2) for (let spot = 1; spot <= WILDS_SPOT + 4; spot++) {
+      const p = spotAt({ ...t, spot });
+      for (const k of new Set([stripOf(p.z - SPOT_CLEAR.side), stripOf(p.z + SPOT_CLEAR.front)])) taken.set(k, [...(taken.get(k) ?? []), p]);
     }
-    daisies.done();
-    world.add(daisies.group);
+    const clear = (x: number, z: number) => x > b.x0 + 12 && x < b.x1 - 12 && z > b.z0 + 12 && z < b.z1 - 12
+      && (taken.get(stripOf(z)) ?? []).every((p) => Math.abs(x - p.x) > SPOT_CLEAR.side || ((x - p.x) / SPOT_CLEAR.side) ** 2 + ((z - p.z) / (z > p.z ? SPOT_CLEAR.front : SPOT_CLEAR.side)) ** 2 > 1);
+    const bed = flowers.grow(plantBed(spots, 2, clear), (p, i) => {
+      const { lean, tall } = spots[i];
+      return m4.compose(v.set(p.x, 0, p.z), q.setFromEuler(e3.set(lean[0], p.kind === 'daisy' ? lean[1] : p.turn, lean[2])), s3.set(p.h, p.h * tall, p.h));
+    }, (i) => FLOWERS[i % FLOWERS.length]);
+    world.add(bed.group);
     // flowering shrubs big enough to read from the top
     const shrubs = new THREE.InstancedMesh(prop('shrub'), propMat, 70), bloom = new THREE.InstancedMesh(prop('blossom'), propMat2, 70);
     const sp = inBed(2, 25);
