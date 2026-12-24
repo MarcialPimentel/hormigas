@@ -1,11 +1,11 @@
 # Hormigas: Test bed
 
-_Current as of 2026-11-04._ Where to try things out without touching the live world.
+_Current as of 2026-12-24._ Where to try things out without touching the live world.
 
 | Layer | What it is | How to open it |
 |---|---|---|
 | Tuning data | Game rules in `docs/data/*.json`; how marching columns look in `client/src/components/three/march.json` | edit through a PR |
-| Test scene | The real Whole Yard and 3D Patch fed a made-up world, a lineup of every 3D ant, and a menu of actions | **`/?test`** (live: https://hormigas.marz.gg/?test, local: http://localhost:5173/?test) |
+| Test scene | The real Whole Yard and 3D Patch fed a made-up world, a lineup of every 3D ant and flower, and a menu of actions | **`/?test`** (live: https://hormigas.marz.gg/?test, local: http://localhost:5173/?test) |
 | Simulators | `npm run sim` (milestone pacing) and `npm run combat` (balance tables) | command line |
 | Fast test world | `npm run dev` runs a local world at ×5 speed | command line |
 
@@ -17,18 +17,19 @@ A page of made-up data for troubleshooting ant models and movement. It **never t
 
 - **The map** is the real Whole Yard or 3D Patch code, drawing a made-up patch 1:45 with your colony, a rival, the wilds, a wild nest, a termite mound, an aphid herd and a grasshopper windfall. Next door (1:46) are a second colony of yours, a spider den, a fallen fig and a leafy branch. A rival outpost and more wilds sit on 1:44, with the dead beetle, sugar spill, picnic crumbs and a dead lizard held by wild ants (the 3D Patch's **Rival patch** button goes there).
 - **The lineup** shows every 3D ant the game draws, walking on the spot, each named under itself: worker, soldier, queen, winged queen, raider (red), army ant, army major, and a worker carrying each kind of load (leaf, chunk, drop). Two rows, named at their left: **Close-up** is the detailed mesh used in chambers; **Crowd** is the light mesh used for columns on the maps.
+- **The flower row** takes the lineup's place when you pick **Models > Flowers**: the garden daisy in its five colours, then every Packet Patch flower, each named under itself. To see them growing, press **Old Garden** (the whole flowerbed) or **Flowers up close** (its patch 2:45, with a rival, a termite mound and an aphid herd among them). In the 3D Patch, each patch button shows a different meadow.
 
 ### The menu
 
 | Section | What it does |
 |---|---|
-| **Map** | Whole Yard / 3D Patch. Yard: jump the camera to Ground, Patch, Region or Whole yard. Patch: Home patch / Next patch, Ant's-eye, Whole patch. Day / Dusk / Night changes the light. |
+| **Map** | Whole Yard / 3D Patch. Yard: jump the camera to Ground, Patch, Region, Whole yard, Old Garden or Flowers up close. Patch: Home patch / Next patch, Ant's-eye, Whole patch. Day / Dusk / Night changes the light. |
 | **Clock** | Pause / Play, −1 s / +1 s to step, Restart all (every party leaves home again at once), Speed ×0.25 to ×20, and Scrub to drag the clock across every party's trip (scrubbing pauses). |
 | **Send a party** | Ants sets the party size (1–500), Trip how many seconds one way takes, and *Send again when back* repeats each party forever. Then one button per action: Forage (here or next patch), Scout (wild nest or spider den), Raid (wild nest, termites, rival), Joint raid on spider den (both your colonies' armies land at the den together, as a supercolony's joint raid does), Claim windfall (here or next patch), Tend aphids, Transport, Trade trail (a caravan to the second colony that walks to and fro while its trail is open, then walks home), Found colony. **Coming at you:** Raid, Scouts, Army ant swarm, Delivery, Wild ants for windfall (a wild nest's party coming for the windfall you hold). **Play a battle** acts a made-up fight out at the termite mound, **Random mix** sends six random parties picked by the seed, **Clear all** empties the map. |
 | **On the map** | Every party with its phase (out / holding / home) and how far along it is. Look (Yard) or Follow (Patch) flies to it; × removes it. |
 | **Setups** | Starter setups, and your own: **Save this setup** keeps the parties, sizes, trip time, seed and slider changes in this browser. |
 | **How columns march** | Sliders for the map being shown (see below). A changed slider turns gold and gets ↺ to put it back. **Copy changes** copies only what you changed. |
-| **Ant models** | Show or hide the lineup, walk on the spot, turn around. |
+| **Models** | Ants or Flowers, show or hide the lineup, walk on the spot, turn around. |
 
 ### Starter setups
 
@@ -75,6 +76,7 @@ The test scene is only useful if it shows **everything** the maps can draw. When
 | a new 3D ant, caste shape or colour (`ants3d.ts`) | its own entry in `LINEUP` in `client/src/test/modelStrip.ts` |
 | a new kind of load an ant carries | a worker carrying it in `LINEUP` |
 | a new wild site, windfall, creature or prop model | a spot showing it in `spotsFor` in `client/src/test/fakeWorld.ts` (and `PLACES`) |
+| a new flower | it shows up in the flower row by itself once it's in `packet-flowers.json` (`client/src/test/flowerStrip.ts`) |
 | a new mission type or way of marching (incoming, one-way, holding) | a button in `ORDERS` in `fakeWorld.ts`, and a starter setup if it needs one |
 | a new visual number for columns | an entry in `client/src/components/three/march.json` (it shows up as a slider by itself) |
 

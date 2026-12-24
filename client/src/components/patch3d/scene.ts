@@ -13,7 +13,9 @@ import { fmtDuration } from '../../format';
 import { CHITIN, antUniforms, createAnts, type CargoKind } from '../nest3d/ants3d';
 import { colonyMoundHeights, createColonyMounds, createGrasshoppers, createLizards, createPicnics, createSpiderDens, createTermiteMounds } from '../three/toonModel';
 import { createAphidHerds } from '../three/aphidHerd';
-import { createGardenFlowers, FLOWER_COLOURS } from '../three/gardenFlower';
+import { FLOWER_COLOURS } from '../three/gardenFlower';
+import { createFlowerBeds } from '../three/packetFlowers';
+import { plantBed } from '../three/flowerMix';
 import { leftOf } from '../nestScene';
 import type { Spot, SpotColony } from '../Patch';
 import { moveKeys } from './keys';
@@ -138,7 +140,7 @@ export async function createPatchScene(
   const moundTones = { mine: createColonyMounds(undefined, 0.03), other: createColonyMounds(), wild: createColonyMounds(undefined, -0.04) };
   disposables.push(hoppers, termites, spiders, picnics, lizards, moundTones.mine, moundTones.other, moundTones.wild);
   const herds = createAphidHerds();
-  const flowers = createGardenFlowers();
+  const flowers = createFlowerBeds();
   disposables.push(herds, flowers);
   const keep = <T extends { dispose(): void }>(x: T) => (disposables.push(x), x);
   const matCache = new Map<string, THREE.MeshStandardMaterial>();
@@ -357,12 +359,14 @@ uniform vec3 uSpots[SIGHT_SPOTS];
   }
 
   // ---------- life and things at true size: flowers, pebbles, reeds, the log, a marble, a bottle cap, a leaf ----------
+  /** Plants the meadow for a patch. Each patch grows its own mix, the same every time. */
+  let growMeadow: (region: number, patch: number) => void;
   {
     const range = (t: TerrainId) => {
       const s = TERRAIN[t].spots;
       return [pxToX((Math.min(...s) - 1) * SPOT_PX), pxToX(Math.max(...s) * SPOT_PX)] as const;
     };
-    // Meshy daisies drawn like the ants, the petals coloured per flower
+    // Meshy daisies drawn like the ants, the petals coloured per flower, with Packet Patch flowers (flower-mix.json)
     const spots: [number, number, number][] = [];
     const [m0, m1] = range('sunny_meadow');
     for (let i = 0; i < 14; i++) {
@@ -370,14 +374,21 @@ uniform vec3 uSpots[SIGHT_SPOTS];
       if (!nearSpot(x, z, 2.2)) spots.push([x, z, rr(2.5, 6)]);
     }
     for (let i = 0; i < 10; i++) spots.push([rr(-60, 60), rr(-40, -HALF_D - 3), rr(5, 10)]);
-    const daisies = flowers.many(spots.length), fm = new THREE.Matrix4(), fq = new THREE.Quaternion(), fe = new THREE.Euler();
-    spots.forEach(([x, z, h], i) => {
-      fm.compose(new THREE.Vector3(x, gH(x, z), z), fq.setFromEuler(fe.set(rr(-0.1, 0.1), rr(0, 6.3), rr(-0.1, 0.1))), new THREE.Vector3(h, h, h));
-      daisies.set(i, fm, pick(FLOWER_COLOURS));
-    });
-    daisies.done();
-    for (const m of daisies.meshes) m.receiveShadow = true;
-    scene.add(daisies.group);
+    const looks = spots.map(() => ({ lean: [rr(-0.1, 0.1), rr(0, 6.3), rr(-0.1, 0.1)], petal: pick(FLOWER_COLOURS) }));
+    const fm = new THREE.Matrix4(), fq = new THREE.Quaternion(), fe = new THREE.Euler();
+    // on the patch itself a flower stays in the meadow and off the spots; behind it, anywhere out back
+    const clear = (x: number, z: number) => (z < -HALF_D - 3 ? z > -40 : x > m0 + 0.5 && x < m1 - 0.5 && z > -HALF_D + 1 && z < HALF_D - 2 && !nearSpot(x, z, 3.5));
+    let meadow: ReturnType<typeof flowers.grow> | null = null;
+    growMeadow = (region, patch) => {
+      if (meadow) { scene.remove(meadow.group); meadow.dispose(); }
+      const plants = plantBed(spots.map(([x, z, h]) => ({ x, z, h })), region * 1000 + patch, clear);
+      meadow = flowers.grow(plants, (p, i) => {
+        const { lean } = looks[i];
+        return fm.compose(new THREE.Vector3(p.x, gH(p.x, p.z), p.z), fq.setFromEuler(fe.set(lean[0], p.kind === 'daisy' ? lean[1] : p.turn, lean[2])), new THREE.Vector3(p.h, p.h, p.h));
+      }, (i) => looks[i].petal);
+      for (const m of meadow.meshes) m.receiveShadow = true;
+      scene.add(meadow.group);
+    };
     // pebbles on the sand
     const [s0, s1] = range('sandy_soil');
     const stone = keep(new THREE.IcosahedronGeometry(1, 0));
@@ -724,13 +735,17 @@ uniform vec3 uSpots[SIGHT_SPOTS];
     }
   }
 
-  let spotsKey = '';
+  let spotsKey = '', meadowKey = '';
   const dead: { x: number; z: number; yaw: number; caste: Caste; color: string }[] = [];
   function setSpots(region: number, patch: number, spots: Spot[] | null) {
     // the map is fetched again every few seconds: rebuild only when something on it changed
     const key = JSON.stringify([region, patch, spots]);
     if (key === spotsKey) return;
     spotsKey = key;
+    if (meadowKey !== `${region}:${patch}`) {
+      meadowKey = `${region}:${patch}`;
+      growMeadow(region, patch);
+    }
     for (const d of spotDisposables.splice(0)) d.dispose();
     spotGroup.clear();
     plumes.length = 0;

@@ -6,9 +6,10 @@ import type { YardScene } from '../components/yard3d/scene';
 import type { PatchScene } from '../components/patch3d/scene';
 import { MARCH, MARCH_SPEC, marchChanges, resetMarch, type MarchGroup } from '../components/three/march';
 import {
-  ORDERS, PLACES, REGION_PATCHES, endsAt, fakeBattle, phaseKey, send, spotsFor, stateAt, statusOf, type Order, type Party,
+  ORDERS, PLACES, GARDEN_PATCHES, REGION_PATCHES, endsAt, fakeBattle, phaseKey, send, spotsFor, stateAt, statusOf, type Order, type Party,
 } from './fakeWorld';
 import { createLineup, type Lineup } from './modelStrip';
+import { createFlowerStrip, type FlowerStrip } from './flowerStrip';
 import './test.css';
 
 type MapKind = 'yard' | 'patch';
@@ -62,6 +63,7 @@ export default function TestScene() {
   const [seed, setSeed] = useState(Number(params.get('seed')) || 42);
   const [tod, setTod] = useState<Tod>('Day');
   const [models, setModels] = useState(true);
+  const [row, setRow] = useState<'ants' | 'flowers'>('ants');
   const [walk, setWalk] = useState(true);
   const [spin, setSpin] = useState(false);
   const [ready, setReady] = useState(false);
@@ -86,6 +88,7 @@ export default function TestScene() {
   const lineHost = useRef<HTMLDivElement>(null);
   const lineLabels = useRef<HTMLDivElement>(null);
   const lineup = useRef<Lineup | null>(null);
+  const flowerRow = useRef<FlowerStrip | null>(null);
 
   const refresh = () => {
     const now = clock.current;
@@ -140,8 +143,9 @@ export default function TestScene() {
               onLook: (region, p) => yard.current?.setSpots(region, p, spotsFor(region, p), 'visible'),
               onRung: () => {},
             }, false).then((s) => {
-              for (let r = 1; r <= 5; r++) s.setRegion(r, r === 1 ? REGION_PATCHES : []);
+              for (let r = 1; r <= 5; r++) s.setRegion(r, r === 1 ? REGION_PATCHES : r === PLACES.oldGarden.region ? GARDEN_PATCHES : []);
               for (const p of [44, 45, 46]) s.setSpots(1, p, spotsFor(1, p), 'visible');
+              s.setSpots(PLACES.oldGarden.region, PLACES.oldGarden.patch, spotsFor(PLACES.oldGarden.region, PLACES.oldGarden.patch), 'visible');
               if (dead) return s.dispose();
               yard.current = s;
               // after the yard's own opening move, like the Yard screen does
@@ -171,16 +175,21 @@ export default function TestScene() {
   useEffect(() => {
     if (!models) return;
     try {
-      lineup.current = createLineup(lineHost.current!, lineLabels.current!);
+      if (row === 'flowers') flowerRow.current = createFlowerStrip(lineHost.current!, lineLabels.current!);
+      else lineup.current = createLineup(lineHost.current!, lineLabels.current!);
     } catch {
       return;
     }
     return () => {
       lineup.current?.dispose();
-      lineup.current = null;
+      flowerRow.current?.dispose();
+      lineup.current = flowerRow.current = null;
     };
-  }, [models]);
-  useEffect(() => lineup.current?.set({ walk, spin, speed: Math.min(speed, 5) }), [walk, spin, speed, models]);
+  }, [models, row]);
+  useEffect(() => {
+    lineup.current?.set({ walk, spin, speed: Math.min(speed, 5) });
+    flowerRow.current?.set({ spin });
+  }, [walk, spin, speed, models, row]);
 
   // ---------- actions
   const add = (o: Order, n = size, offset = 0) => {
@@ -313,7 +322,9 @@ export default function TestScene() {
         {models && (
           <div className="ts-lineup" ref={lineHost}>
             <div className="ts-lineup-labels" ref={lineLabels} />
-            <div className="ts-lineup-note">Close-up: the detailed ant seen in chambers · Crowd: the light ant used for columns on the maps</div>
+            <div className="ts-lineup-note">
+              {row === 'flowers' ? 'Every flower on the maps: the garden daisy in its five colours, then the flowers from Packet Patch' : 'Close-up: the detailed ant seen in chambers · Crowd: the light ant used for columns on the maps'}
+            </div>
           </div>
         )}
       </div>
@@ -331,6 +342,8 @@ export default function TestScene() {
               <button type="button" className="btn small" onClick={() => yard.current?.flyTo(PLACES.home, 'patch')}>Patch</button>
               <button type="button" className="btn small" onClick={() => yard.current?.flyTo(PLACES.home, 'region')}>Region</button>
               <button type="button" className="btn small" onClick={() => yard.current?.wholeYard()}>Whole yard</button>
+              <button type="button" className="btn small" onClick={() => yard.current?.flyTo(PLACES.oldGarden, 'region')} title="The flowerbed: daisies with clumps of Packet Patch flowers">Old Garden</button>
+              <button type="button" className="btn small" onClick={() => yard.current?.flyTo(PLACES.oldGarden, 'patch')} title="A patch in the flowerbed with a rival and an aphid herd on it">Flowers up close</button>
             </div>
           ) : (
             <div className="ts-row">
@@ -479,9 +492,13 @@ export default function TestScene() {
         </section>
 
         <section>
-          <h2>Ant models</h2>
+          <h2>Models</h2>
+          <div className="ts-seg">
+            <button type="button" aria-pressed={row === 'ants'} onClick={() => setRow('ants')}>Ants</button>
+            <button type="button" aria-pressed={row === 'flowers'} onClick={() => setRow('flowers')}>Flowers</button>
+          </div>
           <label className="ts-check"><input type="checkbox" checked={models} onChange={(e) => setModels(e.target.checked)} /> Show the lineup</label>
-          <label className="ts-check"><input type="checkbox" checked={walk} onChange={(e) => setWalk(e.target.checked)} /> Walk on the spot</label>
+          <label className="ts-check"><input type="checkbox" checked={walk} disabled={row === 'flowers'} onChange={(e) => setWalk(e.target.checked)} /> Walk on the spot</label>
           <label className="ts-check"><input type="checkbox" checked={spin} onChange={(e) => setSpin(e.target.checked)} /> Turn around</label>
         </section>
       </aside>

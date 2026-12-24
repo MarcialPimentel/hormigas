@@ -23,6 +23,8 @@ export const PLACES = {
   spider: at(1, 46, WILDS_SPOT + 1),
   windfallFar: at(1, 46, WILDS_SPOT + 2),
   wildsFar: at(1, 44, WILDS_SPOT),
+  /** a patch in the flowerbed, to check that flowers leave mounds, herds and banners in plain sight */
+  oldGarden: at(2, 45, 2),
 } as const;
 export type Place = keyof typeof PLACES;
 
@@ -191,6 +193,8 @@ const colonySpot = (spot: number, c: Record<string, unknown>): Spot => ({
 const wildSpot = (spot: number, c: Record<string, unknown>): Spot => colonySpot(spot, { kind: 'wild', ...c });
 
 export function spotsFor(region: number, patch: number): Spot[] {
+  if (region === PLACES.oldGarden.region && patch === PLACES.oldGarden.patch)
+    return spotsFor(1, 45).filter((s) => !s.colony?.mine);
   if (region !== 1) return [];
   const windfall = (kind: string) => ({
     kind, text: 'A test windfall', left: { protein: 900 }, pile: { protein: 1200 }, endsAt: Date.now() + 864e5, held: false, guarded: false,
@@ -233,6 +237,9 @@ export const REGION_PATCHES = [
   { patch: 45, colonies: 2, wild: true, mine: true },
   { patch: 46, colonies: 1, wild: true, mine: true },
 ];
+
+/** The Old Garden's patch with something on it. */
+export const GARDEN_PATCHES = [{ patch: 45, colonies: 1, wild: true, mine: false }];
 
 /** A battle report for the replay button: the shape planBattle reads. */
 export function fakeBattle(target: Coords, origin: Coords, size: number, seed: number): BattleReportData {
